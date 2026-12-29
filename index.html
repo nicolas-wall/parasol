@@ -67,7 +67,7 @@
 <section class="screen" id="scr-start">
   <span class="eyebrow">Boya · Seguros de auto</span>
   <h1 id="title">Cargando…</h1>
-  <p id="intro">Activá la cámara y apuntá al dibujo del parasol, de frente y a un par de pasos. Tiene sonido.</p>
+  <p id="intro">Activá la cámara y apuntá al parasol, de frente y a un par de pasos: que entre todo el cartón. Tiene sonido.</p>
   <p id="weight"></p>
   <button id="btn-start" disabled>Activar cámara</button>
   <p><a href="?ver" style="color:inherit">Verlo sin cámara</a></p>
@@ -109,7 +109,7 @@ const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/thr
 async function loadWorld(w, onProgress) {
   const { create } = await import(asset(w, w.sceneUrl)), texL = new THREE.TextureLoader(), ch = sound.channel();
   const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(asset(w, w.modelUrl), e => e.total && onProgress?.(e.loaded / e.total));
-  const world = await create({ gltf, model: u => new GLTFLoader().setDRACOLoader(draco).loadAsync(asset(w, u)), texture: u => texL.loadAsync(asset(w, u)), sound: { load: u => sound.load(asset(w, u)), loop: (...a) => ch.loop(...a), shot: (...a) => ch.shot(...a) } });
+  const world = await create({ gltf, shift: w.openingX || 0, model: u => new GLTFLoader().setDRACOLoader(draco).loadAsync(asset(w, u)), texture: u => texL.loadAsync(asset(w, u)), sound: { load: u => sound.load(asset(w, u)), loop: (...a) => ch.loop(...a), shot: (...a) => ch.shot(...a) } });
   await Promise.all([world.setSun(sunAltitude(now()), now()), Promise.race([world.heard, new Promise(r => setTimeout(r, 1500))])]); world.id = w.id; world.channel = ch; return world;      // el sonido no puede frenar la apertura
 }
 
@@ -150,7 +150,9 @@ function tick(renderer, scene, camera, items) {
   }
   tell(on?.world && !on.door.closed ? on.world : null); if (on?.world) sound.focus(on.world.channel); sound.update(!!on?.world && !on.door.closed, on?.door.k ?? 0, eye); renderer.render(scene, camera);
 }
-const item = w => { const i = { w, world: null, door: new (w.cover === 'parasol' ? Shade : Door)(w.opening || [1, 1 / w.targetAspect]), group: new THREE.Group(), seen: false, loading: false }; i.group.add(i.door.group); return i; };
+// el carton puede ser mas ancho que la imagen de tracking, que ocupa su lado izquierdo
+const loadBoard = async w => { if (w.board && !w.boardMap) { const t = new THREE.Texture(await picture(w, w.board.imageUrl)); t.needsUpdate = true; t.userData = { width: w.board.width, height: 1 / w.targetAspect }; w.boardMap = t; } };
+const item = w => { const i = { w, world: null, door: new (w.cover === 'parasol' ? Shade : Door)(w.opening || [1, 1 / w.targetAspect], w.openingX || 0, w.boardMap), group: new THREE.Group(), seen: false, loading: false }; i.group.add(i.door.group); return i; };
 const picture = (w, name) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('No se pudo bajar ' + name)); i.src = asset(w, name); });
 /** Prepara los materiales sin trabar la imagen; la puerta espera cerrada. */
 const shadows = r => { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; };
@@ -159,21 +161,21 @@ function fill(i, world) { i.world = world; worlds.push(world); i.group.add(world
 
 /* ---------- Visor sin camara ---------- */
 async function viewer() {
-  show(null); $('clock').hidden = false; $('fps').hidden = !Q.has('fps'); applyTime(); const w = live.find(w => w.folder === Q.get('c') + '/') || live[0], it = item(w); document.title = w.title;
+  show(null); for (const w of live) await loadBoard(w); $('clock').hidden = false; $('fps').hidden = !Q.has('fps'); applyTime(); const w = live.find(w => w.folder === Q.get('c') + '/') || live[0], it = item(w); document.title = w.title;
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); shadows(renderer); $('stage').append(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .05, 100); scene.background = new THREE.Color(0xcfcac0); scene.add(it.group);
-  const map = new THREE.Texture(await picture(w, w.imageUrl)); map.needsUpdate = true; const paper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1 / w.targetAspect), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { map: { value: map } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(map, u).rgb, 1.0); }' })); paper.renderOrder = -1; it.group.add(paper);
+  const wide = w.board?.width || 1, map = w.boardMap || new THREE.Texture(await picture(w, w.imageUrl)); map.needsUpdate = true; it.group.position.x = (1 - wide) / 2; const paper = new THREE.Mesh(new THREE.PlaneGeometry(wide, 1 / w.targetAspect).translate((wide - 1) / 2, 0, 0), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { map: { value: map } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(map, u).rgb, 1.0); }' })); paper.renderOrder = -1; it.group.add(paper);
   let tx = parseFloat(Q.get('x') || 0), ty = parseFloat(Q.get('y') || 0), x = tx, y = ty; const dist = parseFloat(Q.get('d') || 0);
   addEventListener('pointermove', e => { if (e.target.closest?.('#foot') || Q.has('x')) return; tx = (e.clientX / innerWidth - .5) * 1.9; ty = -(e.clientY / innerHeight - .5) * 1.1; });
   const fit = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit(); it.seen = it.loading = true;
-  const open = () => { it.world.opening?.(); it.door.open({ map: map.clone(), H: new THREE.Matrix3().set(1, 0, .5, 0, w.targetAspect, .5, 0, 0, 1) }); }; window.__open = open; $('stage').onclick = () => { if (it.world) { it.door.reset(); open(); } };
-  renderer.setAnimationLoop(() => { x += (tx - x) * .08; y += (ty - y) * .08; const r = dist || Math.max(2.4, 1.75 / cam.aspect); cam.position.set(Math.sin(x) * r, Math.sin(y) * r, Math.cos(x) * Math.cos(y) * r); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); tick(renderer, scene, cam, [it]); });
+  const open = () => { it.world.opening?.(); it.door.open({ map: map.clone(), H: new THREE.Matrix3().set(1 / wide, 0, .5 / wide, 0, w.targetAspect, .5, 0, 0, 1) }); }; window.__open = open; $('stage').onclick = () => { if (it.world) { it.door.reset(); open(); } };
+  renderer.setAnimationLoop(() => { x += (tx - x) * .08; y += (ty - y) * .08; const r = dist || wide * Math.max(1.55, 1.75 / cam.aspect); cam.position.set(Math.sin(x) * r, Math.sin(y) * r, Math.cos(x) * Math.cos(y) * r); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); tick(renderer, scene, cam, [it]); });
   fill(it, await warm(renderer, await loadWorld(w), cam)); it.loading = false; open();
 }
 
 /* ---------- AR ---------- */
 async function startAR() {
-  const btn = $('btn-start'); sound.unlock(); btn.disabled = true; btn.textContent = 'Iniciando…';
+  const btn = $('btn-start'); sound.unlock(); btn.disabled = true; btn.textContent = 'Iniciando…'; for (const w of live) await loadBoard(w);
   const pill = t => { $('pill').textContent = t || $('pill').textContent; $('pill').classList.toggle('found', !t); }, // un mundo puede tener mas de una imagen: las hojas viejas siguen abriendo el mismo mundo
     shots = live.flatMap(w => { const it = item(w); return [w, ...(w.otherTargets || [])].map(t => ({ n: t.targetIndex, url: t.imageUrl, it })); }), items = new Map(shots.map(s => [s.n, s.it]));
   const [{ MindARThree }, ...pics] = await Promise.all([import('mindar-image-three'), ...shots.map(s => picture(s.it.w, s.url))]);

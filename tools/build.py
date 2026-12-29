@@ -1,5 +1,5 @@
 # Interior del auto en Blender: modela, hornea la luz (dia y noche) y exporta. Uso: blender -b -P build.py -- <dir_trabajo> [preview] [dia] [noche] [export]
-# Unidades: ancho de la imagen = 1, que en el parasol real es 1 metro. x derecha, y hacia adentro del auto, z arriba. Se mira desde el capot: el volante queda a la derecha.
+# Unidades: ancho de la imagen de tracking = 1, que en el parasol real es 1 metro. El auto va centrado en el carton entero, que mide 1.3. x derecha, y hacia adentro del auto, z arriba. Se mira desde el capot: el volante queda a la derecha.
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from kit import *
 A = sys.argv[sys.argv.index('--') + 1:]; WORK = A[0]; DO = A[1:]; DST = os.path.abspath(os.path.join(HERE, '..', 'mundos', 'auto')); J = lambda f: os.path.join(WORK, f)
@@ -47,7 +47,7 @@ lin = lambda a, b, k: [lerp(a, b, i / k) for i in range(k + 1)]
 
 # ── casco: puertas, ventanas, techo, luneta
 BELT, TOP, FLOOR, BACK = -.015, .275, -.52, 1.72; wide = lambda y: 1 - .09 * smooth(.9, BACK, y) - .05 * smooth(.35, 0, y)
-def sx(y, z): return wide(y) * (.665 - (.115 * ((z - BELT) / (TOP - BELT)) ** 1.25 if z > BELT else .02 * ((BELT - z) / .5) ** 2))
+def sx(y, z): return wide(y) * (.860 - (.115 * ((z - BELT) / (TOP - BELT)) ** 1.25 if z > BELT else .02 * ((BELT - z) / .5) ** 2))
 for s in (-1, 1):
     W_ = lambda y, z: (s * sx(y, z), y, z); sheet(W_, 'puerta', lin(-.02, BACK, 30), lin(FLOOR, BELT, 12)); holed(W_, 'techo', (-.02, .90, BELT, TOP), (.475, .128, .66, .205), .045, skew=.25); holed(W_, 'techo', (.90, BACK, BELT, TOP), (1.20, .128, .42, .200), .05, skew=-.15)
     path('coral', [(s * (sx(y, BELT - .03) - .004), y, BELT - .028) for y in lin(0, 1.6, 24)], .013); path('goma', [(s * (sx(.92, z) - .001), .92, z) for z in lin(FLOOR, BELT, 6)], .004, 6)
@@ -55,13 +55,13 @@ for s in (-1, 1):
         rbox('crema', (.075, L, .050), (s * (sx(y, -.16) - .035), y, -.165), .022, puff=.004); rbox('metal', (.016, .085, .022), (s * (sx(y, -.07) - .012), y + .06, -.085), .007, n_=8)
         P.x = Matrix.Translation((s * (sx(y, -.32) - .003), y - .1, -.33)) @ Euler((0, -s * PI / 2, 0)).to_matrix().to_4x4(); P.lathe('oscuro', [(0, .010), (.03, .012), (.062, .006), (.070, .012), (.076, 0)], seg=36); [P.lathe('metal', [(q, .0095), (q + .002, .012), (q + .004, .0095)], seg=36) for q in (.030, .045)]; P.x = Matrix()
     path('crema', [(s * (sx(.94, z) - .012), .945, z) for z in lin(-.30, .235, 12)], .016); rbox('goma', (.020, .034, .06), (s * (sx(.94, .2) - .022), .935, .20), .008, n_=6)      # cinturon
-    path('techo', [(s * q[0], q[1], q[2]) for q in ((.51, .40, .262), (.49, .43, .248), (.485, .52, .244), (.49, .61, .248), (.51, .64, .262))], .009)      # manija del techo
+    path('techo', [(s * q[0], q[1], q[2]) for q in ((.70, .40, .262), (.68, .43, .248), (.675, .52, .244), (.68, .61, .248), (.70, .64, .262))], .009)      # manija del techo
 def roof(u, y): x = sx(min(y, BACK), TOP); d = smooth(1.40, 1.50, y); return (u * x, y, TOP + .070 * (1 - abs(u) ** 2.6) * (1 - .55 * d))
 sheet(roof, 'techo', lin(-1, 1, 32), lin(-.02, 1.50, 24)); LZ_ = lambda v: lerp(1.68, 1.48, clamp((v + .02) / .32))
-holed(lambda u, v: (u, LZ_(v), v), 'techo', (-.64, .64, -.03, .33), (0, .150, .98, .225), .07, .011)
-sheet(lambda x, y: (x, y, -.022 + .004 * math.sin(x * 3)), 'alfombra', lin(-.63, .63, 12), lin(1.28, 1.70, 6)); sheet(lambda x, y: (x, y, FLOOR), 'alfombra', lin(-.66, .66, 8), lin(0, 1.4, 8))
+holed(lambda u, v: (u, LZ_(v), v), 'techo', (-.84, .84, -.03, .33), (0, .150, 1.32, .225), .07, .011)
+sheet(lambda x, y: (x, y, -.022 + .004 * math.sin(x * 3)), 'alfombra', lin(-.83, .83, 12), lin(1.28, 1.70, 6)); sheet(lambda x, y: (x, y, FLOOR), 'alfombra', lin(-.86, .86, 8), lin(0, 1.4, 8))
 rbox('techo', (.13, .10, .022), (0, .56, .338), .010); rbox('crema', (.085, .055, .012), (0, .56, .325), .005)
-for s in (-1, 1): rbox('techo', (.36, .125, .018), (s * .27, .115, .300), .008, (.12, 0, 0), .002)      # parasoles de techo
+for s in (-1, 1): rbox('techo', (.47, .125, .018), (s * .355, .115, .300), .008, (.12, 0, 0), .002)      # parasoles de techo
 
 # ── asientos
 def seat(x, y, w, head=True, k=1.):
@@ -70,22 +70,23 @@ def seat(x, y, w, head=True, k=1.):
     for s in (-1, 1): rbox('coral', (w * .19, .165, .49 * k), (x + s * w * .405, y - .012, -.150), .040, (0, 0, s * .12), .006, 14, lambda p, q, s=s: (p.x - s * .055 * smooth(-.1, 1, q.z), p.y + .10 * (p.z + .22), p.z)); path('crema', [(x + s * (w * .335 - .032 * smooth(-.1, .22, z)), y - .092 + .10 * (z + .22), z) for z in lin(-.36, .065, 12)], .0045, 6)
     rbox('tela', (w * .72, .42, .13), (x, y - .235, -.375), .05, puff=.018, n_=18)
     for s in (-1, 1): rbox('coral', (w * .17, .42, .15), (x + s * w * .42, y - .235, -.365), .045, puff=.004)
-    if head: rbox('tela', (.215, .085, .135), (x, y + .032, .192), .038, (-.08, 0, 0), .010, 16); [path('metal', [(x + s * .05, y + .026, .08), (x + s * .05, y + .032, .15)], .0075) for s in (-1, 1)]
-seat(-.285, .80, .44); seat(.285, .80, .44)
-rbox('tela', (.98, .13, .42), (0, 1.26, -.17), .05, (-.12, 0, 0), .012, 26); rbox('coral', (1.0, .10, .055), (0, 1.285, .045), .026, (-.12, 0, 0)); [rbox('tela', (.19, .07, .105), (x, 1.30, .105), .032, (-.12, 0, 0), .006) for x in (-.33, .33)]; rbox('coral', (1.06, .42, .14), (0, 1.03, -.40), .05)
-rbox('oscuro', (.13, .60, .20), (0, .58, -.42), .035); path('metal', [(0, .42, -.33), (0, .40, -.25), (0, .39, -.215)], .009); rbox('sol', (.046, .046, .052), (0, .388, -.195), .021)      # consola y palanca
+    if head: rbox('tela', (.245, .085, .135), (x, y + .032, .192), .038, (-.08, 0, 0), .010, 16); [path('metal', [(x + s * .05, y + .026, .08), (x + s * .05, y + .032, .15)], .0075) for s in (-1, 1)]
+seat(-.385, .80, .53); seat(.385, .80, .53)
+rbox('tela', (1.34, .13, .42), (0, 1.26, -.17), .05, (-.12, 0, 0), .012, 26); rbox('coral', (1.36, .10, .055), (0, 1.285, .045), .026, (-.12, 0, 0)); [rbox('tela', (.19, .07, .105), (x, 1.30, .105), .032, (-.12, 0, 0), .006) for x in (-.45, .45)]; rbox('coral', (1.42, .42, .14), (0, 1.03, -.40), .05)
+rbox('oscuro', (.17, .60, .20), (0, .58, -.42), .035); path('metal', [(0, .42, -.33), (0, .40, -.25), (0, .39, -.215)], .009); rbox('sol', (.046, .046, .052), (0, .388, -.195), .021)      # consola y palanca
 
 # ── tablero, bajo a proposito: deja ver el agua desde temprano
-def dash(x, v): e = abs(x) / .64; y = lerp(.0, .235, v) ; z = -.305 + .030 * math.sin(PI * min(1, v * 1.15)) ** .7 + .020 * math.exp(-((x - .27) / .17) ** 2) * smooth(.25, .8, v) - .012 * e ** 4; return (x, y - .02 * e ** 2, z - (.05 * smooth(.88, 1, v)))
-sheet(dash, 'tablero', lin(-.66, .66, 60), lin(0, 1, 22)); sheet(lambda x, z: (x, .235 - .02 * (abs(x) / .64) ** 2, z), 'tablero', lin(-.66, .66, 30), lin(-.52, -.35, 3))
-for x0, x1 in ((-.46, -.27), (-.22, -.03), (.03, .13)): rbox('oscuro', (x1 - x0, .026, .010), ((x0 + x1) / 2, .050, -.281), .004, n_=6); [rbox('crema', (.003, .024, .012), (x, .050, -.279), .0012, n_=3) for x in np.arange(x0 + .012, x1 - .005, .016)]
-path('crema', [(x, .105 - .02 * (x / .64) ** 2, dash(x, .5)[2] + .001) for x in lin(-.6, .6, 60)], .0022, 6); rbox('oscuro', (.23, .10, .035), (.27, .185, -.262), .016)
-path('oscuro', [(.27, .19, -.33), (.27, .285, -.215)], .027, 16)
-T_ = Matrix.Translation((.27, .305, -.185)) @ Euler((PI / 2 - .42, 0, 0)).to_matrix().to_4x4(); P.x = T_      # volante
-ring = [(.150 * math.cos(a), .150 * math.sin(a), 0) for a in (i / 64 * 2 * PI for i in range(65))]; path('crema', ring, .0155, 16)
-for a in (-.05, PI + .05, PI * 1.5): c, s_ = math.cos(a), math.sin(a); path('sol', [(.03 * c, .03 * s_, .012), (.09 * c, .09 * s_, .010), (.146 * c, .146 * s_, 0)], .012, 10)
+def dash(x, v): e = abs(x) / .84; y = lerp(.0, .235, v) ; z = -.305 + .030 * math.sin(PI * min(1, v * 1.15)) ** .7 + .020 * math.exp(-((x - .37) / .18) ** 2) * smooth(.25, .8, v) - .012 * e ** 4; return (x, y - .02 * e ** 2, z - (.05 * smooth(.88, 1, v)))
+sheet(dash, 'tablero', lin(-.86, .86, 76), lin(0, 1, 22)); sheet(lambda x, z: (x, .235 - .02 * (abs(x) / .84) ** 2, z), 'tablero', lin(-.86, .86, 38), lin(-.52, -.35, 3))
+for x0, x1 in ((-.60, -.38), (-.30, -.08), (.02, .16)): rbox('oscuro', (x1 - x0, .026, .010), ((x0 + x1) / 2, .050, -.281), .004, n_=6); [rbox('crema', (.003, .024, .012), (x, .050, -.279), .0012, n_=3) for x in np.arange(x0 + .012, x1 - .005, .016)]
+path('crema', [(x, .105 - .02 * (x / .84) ** 2, dash(x, .5)[2] + .001) for x in lin(-.8, .8, 76)], .0022, 6); rbox('oscuro', (.25, .10, .035), (.37, .185, -.262), .016)
+path('oscuro', [(.37, .19, -.33), (.37, .285, -.215)], .027, 16)
+T_ = Matrix.Translation((.37, .305, -.180)) @ Euler((PI / 2 - .42, 0, 0)).to_matrix().to_4x4(); P.x = T_      # volante
+ring = [(.168 * math.cos(a), .168 * math.sin(a), 0) for a in (i / 64 * 2 * PI for i in range(65))]; path('crema', ring, .0155, 16)
+for a in (-.05, PI + .05, PI * 1.5): c, s_ = math.cos(a), math.sin(a); path('sol', [(.03 * c, .03 * s_, .012), (.09 * c, .09 * s_, .010), (.164 * c, .164 * s_, 0)], .012, 10)
 P.lathe('sol', [(0, .030), (.030, .028), (.048, .016), (.050, -.010), (.036, -.020), (0, -.022)], seg=40); P.x = Matrix()
-rbox('oscuro', (.235, .038, .070), (0, .10, .218), .018, (.10, 0, 0), .004); rbox('espejo', (.205, .010, .050), (0, .0815, .216), .004, (.10, 0, 0)); path('oscuro', [(0, .11, .24), (0, .10, .32)], .009)
+# espejo: el vidrio mira al conductor, asi que desde el parabrisas se ve la carcasa y el brazo que la sostiene
+rbox('oscuro', (.260, .044, .074), (0, .10, .218), .021, (-.10, 0, 0), .006); rbox('espejo', (.230, .010, .050), (0, .1215, .216), .004, (-.10, 0, 0)); rbox('goma', (.060, .016, .034), (0, .078, .220), .007, (-.10, 0, 0)); path('goma', [(0, .076, .222), (0, .060, .250), (0, .066, .32)], .009)
 CAR = P.obj('auto')
 g = Part(); g.v, g.f, g.m, g.sm, g.mats, g.col = GLASS.v, GLASS.f, GLASS.m, GLASS.sm, GLASS.mats, GLASS.col; VID = g.obj('vidrio'); VID.hide_render = True
 
@@ -106,14 +107,25 @@ def ball():
     tint((.72, .85, .06)); P.lathe('m', [(.033 * math.sin(a), -.033 * math.cos(a)) for a in lin(0, PI, 18)], seg=32); tint((.9, .9, .85)); path('m', [(.0335 * math.cos(a) * math.cos(b), .0335 * math.sin(a) * math.cos(b), .0335 * math.sin(b)) for a in lin(0, 2 * PI, 60) for b in (.55 * math.sin(2 * a),)], .0016, 6)
 def pine():
     q = [(0, .0), (.030, -.040), (.019, -.040), (.044, -.076), (.029, -.076), (.056, -.118), (.012, -.118), (.012, -.140)]; q = q + [(-x, z) for x, z in q[::-1][:-1]]; k = len(q); tint(AQUA); P.put([(x, y, z) for y in (-.0018, .0018) for x, z in q], [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], 'm'); tint(CREAM); [rbox('m', (w, .006, .006), (0, 0, z), .001, n_=2) for w, z in ((.034, -.062), (.044, -.100))]; path('m', [(0, 0, -.004), (0, 0, .055)], .0011, 5)
-def fish():      # pez de colores, mira a +x
-    L = 24; k = 20; R = lambda t: .021 * math.sin(PI * clamp(t * .93 + .06) ** .72) ** .85; vs = []; cols = []; band = lambda t: CREAM if .28 < t < .36 or .58 < t < .66 else CORAL
+def fins(shapes):
+    for q in shapes: P.put([(a, s * .0011, b) for s in (-1, 1) for a, b in q], [tuple(range(len(q))), tuple(range(2 * len(q) - 1, len(q) - 1, -1))] + [(i, (i + 1) % len(q), len(q) + (i + 1) % len(q), len(q) + i) for i in range(len(q))], 'm')
+def body(R, wide, tall, color, L=44, k=28):      # cuerpo de pez, mira a +x; color(t de cabeza a cola, altura -1..1)
     for i in range(L + 1):
-        t = i / L; tint(band(t)); P.put([(.055 - .105 * t, .62 * R(t) * math.cos(a), 1.05 * R(t) * math.sin(a)) for a in (j / k * 2 * PI for j in range(k))], [], 'm')
+        t = i / L
+        for j in range(k): a = j / k * 2 * PI; tint(color(t, math.sin(a))); P.put([(.055 - .105 * t, wide * R(t) * math.cos(a), tall * R(t) * math.sin(a))], [], 'm')
     o = len(P.v) - (L + 1) * k; P.f += [(o + i * k + j, o + i * k + (j + 1) % k, o + (i + 1) * k + (j + 1) % k, o + (i + 1) * k + j) for i in range(L) for j in range(k)]; P.m += [0] * L * k; P.sm += [True] * L * k
-    tint((1, .30, .03)); fin = lambda q, y=.0011: P.put([(a, s * y, b) for s in (-1, 1) for a, b in q], [tuple(range(len(q))), tuple(range(2 * len(q) - 1, len(q) - 1, -1))] + [(i, (i + 1) % len(q), len(q) + (i + 1) % len(q), len(q) + i) for i in range(len(q))], 'm')
-    fin([(-.046, .004), (-.064, .020), (-.082, .024), (-.074, .0), (-.082, -.024), (-.064, -.020), (-.046, -.004)]); fin([(.022, .017), (.004, .033), (-.020, .029), (-.030, .013)]); fin([(.004, -.018), (-.010, -.031), (-.024, -.014)]); tint((1, 1, 1)); [rbox('m', (.009, .004, .009), (.037, s * .0098, .005), .0018, (0, 0, -s * .35), 0, 5) for s in (-1, 1)]; tint((.005, .005, .008)); [rbox('m', (.005, .0035, .005), (.0385, s * .0113, .005), .0014, (0, 0, -s * .35), 0, 5) for s in (-1, 1)]
-for a in (('pato', duck), ('vaso', cup), ('paraguas', umbrella), ('pelota', ball), ('pino', pine), ('pez', fish)): free(*a)
+def eyes(x, y, z):
+    tint((1, 1, 1)); [rbox('m', (.009, .004, .009), (x, s * y, z), .0018, (0, 0, -s * .35), 0, 5) for s in (-1, 1)]; tint((.005, .005, .008)); [rbox('m', (.0055, .0035, .0055), (x + .0015, s * (y + .0015), z), .0014, (0, 0, -s * .35), 0, 5) for s in (-1, 1)]
+BLACK = (.006, .007, .012)
+def clown():      # pez payaso: naranja con tres franjas blancas de borde negro
+    R = lambda t: .021 * math.sin(PI * clamp(t * .93 + .06) ** .72) ** .85
+    def color(t, v): d = min(abs(t - c + .03 * v * v) - h for c, h in ((.31, .045), (.60, .045), (.90, .028))); return CREAM if d < 0 else BLACK if d < .024 else (1, .17, .008)
+    body(R, .66, 1.12, color); tint((1, .20, .01)); fins([[(-.046, .004), (-.064, .020), (-.080, .022), (-.084, .0), (-.080, -.022), (-.064, -.020), (-.046, -.004)], [(.022, .017), (.008, .034), (-.008, .028), (-.022, .031), (-.034, .012)], [(.004, -.018), (-.010, -.034), (-.026, -.013)]]); eyes(.037, .0104, .005)
+def tang():      # pez cirujano azul: alto y chato, dibujo negro en el lomo, cola amarilla
+    R = lambda t: .021 * math.sin(PI * clamp(t * .92 + .07) ** .80) ** .75
+    def color(t, v): d = ((t - .60) / .37) ** 2 + ((v - .22) / .62) ** 2; return BLACK if .22 < d < 1 and not (t < .5 and v < .1) else (.012, .10, .80)
+    body(R, .46, 1.62, color); tint((1, .62, .01)); fins([[(-.044, .005), (-.060, .014), (-.086, .030), (-.076, .0), (-.086, -.030), (-.060, -.014), (-.044, -.005)]]); tint((.012, .07, .62)); fins([[(.030, .022), (.012, .042), (-.020, .042), (-.042, .022), (-.040, .008)], [(.016, -.028), (-.004, -.042), (-.028, -.038), (-.042, -.020), (-.038, -.008)]]); eyes(.036, .0076, .008)
+for a in (('pato', duck), ('vaso', cup), ('paraguas', umbrella), ('pelota', ball), ('pino', pine), ('payaso', clown), ('cirujano', tang)): free(*a)
 
 # ── luces
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); rp = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(tc.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs[2], rp.inputs[0]); nt.links.new(rp.outputs[0], bg.inputs[0]); e = rp.color_ramp.elements; e[0].position = .0; e[1].position = .5
@@ -123,8 +135,8 @@ def light(st):
     d = st == 'dia'; e[0].color = (.42, .40, .36, 1) if d else (.05, .04, .06, 1); e[1].color = (.55, .75, 1, 1) if d else (.02, .04, .10, 1); bg.inputs[1].default_value = 2.1 if d else .5; SOL.hide_render = not d; PLAF.hide_render = FAROL.hide_render = LUNA.hide_render = d
 EXPO = {'dia': 1.0, 'noche': 1.55}; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
 if 'preview' in DO:
-    c = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', c); sc.collection.objects.link(cam); sc.camera = cam; cam.location = (0, -1.75, .10); c.sensor_fit = 'HORIZONTAL'; c.lens = 36 * 1.75; c.shift_y = -.10; cam.rotation_euler = (PI / 2, 0, 0); c.clip_start = 1.7
-    sc.render.resolution_x, sc.render.resolution_y = 1200, 720; sc.cycles.samples = 64; sc.cycles.use_denoising = True
+    c = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', c); sc.collection.objects.link(cam); sc.camera = cam; cam.location = (0, -1.75, .10); c.sensor_fit = 'HORIZONTAL'; c.lens = 36 * 1.75 / 1.3; c.shift_y = -.10 / 1.3; cam.rotation_euler = (PI / 2, 0, 0); c.clip_start = 1.7
+    sc.render.resolution_x, sc.render.resolution_y = 1300, 600; sc.cycles.samples = 64; sc.cycles.use_denoising = True
     for st in ('dia', 'noche'): light(st); sc.view_settings.exposure = math.log2(EXPO[st]); sc.render.filepath = J(f'auto_{st}.png'); bpy.ops.render.render(write_still=True)
 
 if {'dia', 'noche', 'export'} & set(DO):
