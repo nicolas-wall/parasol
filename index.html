@@ -102,7 +102,7 @@ try { const r = await fetch(new URL('worlds.json', base), { cache: 'no-cache' })
 catch (e) { fail('No se encontró el mundo', `No pude leer la lista de mundos (${e.message}).`); throw e; }
 const live = cfg.worlds.filter(w => w.status === 'live' || VIEW && w.status === 'draft'), asset = (w, u) => { const x = new URL(w.folder + u, base); x.searchParams.set('v', w.updatedAt); return x.href; };
 $('title').textContent = 'Acá adentro está todo bien. ¿Seguro?';
-$('weight').textContent = `Baja ${(Math.max(...live.map(w => w.sizeBytes)) / 1e6).toFixed(1).replace('.', ',')} MB cuando aparece la imagen.`;
+$('weight').textContent = `Baja ${(Math.max(...live.map(w => w.sizeBytes)) / 1e6).toFixed(1).replace('.', ',')} MB.`;
 
 /* ---------- Carga diferida de un mundo ---------- */
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
@@ -180,9 +180,9 @@ async function startAR() {
     shots = live.flatMap(w => { const it = item(w); return [w, ...(w.otherTargets || [])].map(t => ({ n: t.targetIndex, url: t.imageUrl, it })); }), items = new Map(shots.map(s => [s.n, s.it]));
   const [{ MindARThree }, ...pics] = await Promise.all([import('mindar-image-three'), ...shots.map(s => picture(s.it.w, s.url))]);
   const load = i => {
-    // el modelo se baja recien cuando aparece la imagen
-    if (i.world || i.loading) return; i.loading = true; pill('Abriendo el auto…');
-    loadWorld(i.w, p => i.seen && pill(`Abriendo el auto… ${Math.min(100, Math.round(p * 100))}%`)).then(x => warm(cam.renderer, x, cam.camera)).then(x => { fill(i, x); if (i.seen) pill(''); }).catch(e => { console.error(e); pill('No se pudo bajar el auto. Volvé a apuntar a la imagen.'); }).finally(() => { i.loading = false; });
+    // hay un solo auto: se baja apenas arranca la camara, asi esta listo cuando aparece el carton
+    if (i.world) return; if (i.seen) pill('Abriendo el auto…'); if (i.loading) return; i.loading = true;
+    loadWorld(i.w, p => i.seen && pill(`Abriendo el auto… ${Math.min(100, Math.round(p * 100))}%`)).then(x => warm(cam.renderer, x, cam.camera)).then(x => { fill(i, x); if (i.seen) pill(''); }).catch(e => { console.error(e); if (i.seen) pill('No se pudo bajar el auto. Volvé a apuntar a la imagen.'); }).finally(() => { i.loading = false; });
   };
   const cam = new ARCamera({
     MindARThree, container: $('stage'), bundle: new URL(`${cfg.bundleUrl}?v=${cfg.worlds.map(w => w.updatedAt).sort().pop()}`, base).href, targets: new Map(shots.map((s, k) => [s.n, pics[k]])),
@@ -200,7 +200,7 @@ async function startAR() {
     if (i?.world && i.door.closed && cam.locked) { i.door.open(cam.snapshot()); i.world.opening?.(); }      // se abre recien cuando el mundo esta listo y la imagen bien agarrada
     tick(cam.renderer, cam.scene, cam.camera, all); window.__onframe?.();
   });
-  window.__cam = cam;      // para medir desde las pruebas
+  all.forEach(load); window.__cam = cam;      // para medir desde las pruebas
 }
 
 if (VIEW) viewer().catch(e => { console.error(e); fail('No se pudo abrir el mundo', e.message); });

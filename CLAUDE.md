@@ -6,6 +6,8 @@ Parasol de parabrisas (130 x 60 cm) que se escanea con el teléfono. Los 100 x 6
 - **La marca "Boya" es ficticia.** Se cambia en `tools/arte.py`, en `log` de `mundos/auto/auto.js` y en los textos de `index.html`.
 - **El cartón va plano y rígido:** el tracking es planar. El parabrisas refleja y está inclinado; `auto.js` acompaña el ángulo de la mirada para que no se vea solo el techo.
 - Unidades: ancho de la imagen de tracking = 1.
+- **Ritmo:** tiene que atrapar en los primeros segundos y llegar rápido al remate. Se abre ya medio inundado, el pez salta hacia afuera, pregunta a los 4 s y marca a los 7 s; lo contemplativo va después (`T` en `auto.js`).
+- El modelo se baja al activar la cámara, no al encontrar la imagen: hay un solo mundo y así no se espera.
 - El auto se mira desde afuera: del espejo se ve la carcasa, nunca el vidrio.
 
 ## Parámetros

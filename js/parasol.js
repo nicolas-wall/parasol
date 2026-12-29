@@ -21,5 +21,6 @@ export class Shade extends Door {
           float d = min(q.x, 1.0 - q.x); c *= 1.0 - 0.30 * bend * (1.0 - smoothstep(0.0, 0.05, d)); gl_FragColor = vec4(c, 1.0); }` }));
     this.sheet.frustumCulled = false; this.sheet.renderOrder = 40; this.group.add(this.sheet); this.pose(0);
   }
+  update(dt, loading) { super.update(this.t < 0 ? dt : dt * 1.9, loading); }      // se abre mas rapido que una puerta: en un segundo ya se ve el auto
   pose(a, b = a) { if (!this.sheet) return super.pose(a, b); this.fold.value.set(a, b).multiplyScalar(SHUT / DOOR); this.sheet.visible = this.t >= 0; }
 }
