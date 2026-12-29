@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 4,
+  "bundleUrl": "parasol.mind",
+  "worlds": [
+    {
+      "id": "auto-01",
+      "targetIndex": 0,
+      "title": "Acá adentro está todo bien",
+      "folder": "auto/",
+      "targetAspect": 1.666667,
+      "modelUrl": "auto.glb",
+      "sceneUrl": "auto.js",
+      "sizeBytes": 1370000,
+      "scaleMode": "relative",
+      "minPrintCm": 20,
+      "status": "live",
+      "updatedAt": "2026-12-30T00:30:00Z",
+      "imageUrl": "marcador.png",
+      "opening": [
+        0.99,
+        0.59
+      ],
+      "cover": "parasol"
+    }
+  ]
+}
