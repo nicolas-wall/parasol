@@ -52,7 +52,8 @@ MUESCA = 'M572 -6V0Q590 0 590 22A60 60 0 0 0 710 22Q710 0 728 0V-6z'
 calado = lambda st: f'<g {st}><path d="{MUESCA}"/>' + ''.join(f'<rect x="{x - 50}" y="38" width="100" height="26" rx="13"/>' for x in MANIJAS) + '</g>'
 puntas = f'<path d="M0 0H50A50 50 0 0 0 0 50zM1300 0V50A50 50 0 0 0 1250 0zM1300 600H1250A50 50 0 0 0 1300 550zM0 600V550A50 50 0 0 0 50 600z" fill="{NAVY}"/>'
 HUECOS = calado(f'fill="{NAVY}"') + puntas
-TROQUEL = '<path d="M50 0H572Q590 0 590 22A60 60 0 0 0 710 22Q710 0 728 0H1250A50 50 0 0 1 1300 50V550A50 50 0 0 1 1250 600H50A50 50 0 0 1 0 550V50A50 50 0 0 1 50 0z" fill="none" stroke="#E6007E" stroke-width="1.5"/>' + ''.join(f'<rect x="{x - 50}" y="38" width="100" height="26" rx="13" fill="none" stroke="#E6007E" stroke-width="1.5"/>' for x in MANIJAS) + ''.join(f'<path d="M{x} {82 if x == 650 else 0}V600" stroke="#009FE3" stroke-width="1.5" stroke-dasharray="12 8"/>' for x in PLIEGUES)
+CORTE = '<path d="M50 0H572Q590 0 590 22A60 60 0 0 0 710 22Q710 0 728 0H1250A50 50 0 0 1 1300 50V550A50 50 0 0 1 1250 600H50A50 50 0 0 1 0 550V50A50 50 0 0 1 50 0z" fill="none" stroke="#E6007E" stroke-width="1.5"/>' + ''.join(f'<rect x="{x - 50}" y="38" width="100" height="26" rx="13" fill="none" stroke="#E6007E" stroke-width="1.5"/>' for x in MANIJAS)
+TROQUEL = CORTE + ''.join(f'<path d="M{x} {82 if x == 650 else 0}V600" stroke="#009FE3" stroke-width="1.5" stroke-dasharray="12 8"/>' for x in PLIEGUES)
 
 def ilustracion():
     r = random.Random(8); rays = ''; a = -8
@@ -81,7 +82,7 @@ if __name__ == '__main__':
     if go('pdf'):
         guia = '<text x="26" y="585" font-size="16" fill="#E6007E">Magenta: corte</text><text x="150" y="585" font-size="16" fill="#009FE3">Celeste: pliegue</text>'      # segunda hoja: el troquel solo
         chrome(page(svg(1300, FULL, 'width:1300mm;height:600mm') + svg(1300, TROQUEL + guia, 'width:1300mm;height:600mm;break-before:page'), '@page{size:1300mm 600mm;margin:0}'), f'{MUNDOS}/parasol-imprenta.pdf', 0, 0)
-        chrome(page(f'<div style="padding:28mm 8.5mm 0">{svg(1300, FULL, "width:280mm;height:129.23mm;border-radius:10.8mm")}<p style="font:400 11pt/1.5 \'Bricolage Grotesque\';margin-top:7mm;color:#222">Muestra a escala del parasol (el real mide 130 × 60 cm). Escaneá el código, activá la cámara y apuntá al dibujo.</p></div>', '@page{size:297mm 210mm;margin:0}'), f'{MUNDOS}/parasol-a4.pdf', 0, 0)
+        chrome(page(f'<div style="padding:28mm 8.5mm 0">{svg(1300, f'<svg width="1300" height="600">{FULL}</svg>' + CORTE.replace('stroke-width="1.5"', 'stroke-width="3"'), "width:280mm;height:129.23mm;overflow:visible")}<p style="font:400 11pt/1.5 \'Bricolage Grotesque\';margin-top:7mm;color:#222">Muestra a escala del parasol (el real mide 130 × 60 cm). Escaneá el código, activá la cámara y apuntá al dibujo.<br><b style="color:#E6007E">Cortá por la línea magenta:</b> el contorno, la muesca del espejo y las cuatro manijas.</p></div>', '@page{size:297mm 210mm;margin:0}'), f'{MUNDOS}/parasol-a4.pdf', 0, 0)
     if go('tela'): chrome(page(f'<svg width="1024" height="1024" viewBox="0 0 400 400"><rect width="400" height="400" fill="{NAVY}"/>{tela(random.Random(3), 400, 400, 170, True)}</svg>'), f'{WORK}/tela.png', 1024, 1024)
     if go('carteles'):      # tres renglones de 1024 x 256: pregunta, respuesta, y la vuelta del salvavidas
         T = lambda s, y, z, c: f'<text x="512" y="{y}" font-size="{z}" text-anchor="middle" fill="{c}" stroke="{NAVY}" stroke-width="26" stroke-linejoin="round" paint-order="stroke">{s}</text>'
