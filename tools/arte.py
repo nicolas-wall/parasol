@@ -1,7 +1,7 @@
 # Arte del parasol "Acá adentro está todo bien": cartón de 1300 x 600 mm. Los primeros 1000 x 600 son la imagen que sigue la cámara (y donde se abre el auto); la columna de la derecha lleva marca y QR y queda siempre a la vista.
 # Tambien saca la tela de los asientos y los carteles que usa la escena. Uso: arte.py <dir_trabajo>. Necesita Chrome y conexion (tipografia de Google Fonts).
 # LA MARCA ES FICTICIA: para un cliente real se cambian MARCA, RUBRO, los textos y los colores de aca abajo.
-import sys, os, math, random, subprocess, pathlib, base64
+import sys, os, re, math, random, subprocess, pathlib, base64
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.abspath(sys.argv[1]); MUNDOS = os.path.abspath(os.path.join(HERE, '..', 'mundos')); DST = os.path.join(MUNDOS, 'auto'); os.makedirs(DST, exist_ok=True); os.makedirs(WORK, exist_ok=True)
 MARCA, RUBRO = 'Boya', 'Seguros de auto'
@@ -74,6 +74,9 @@ def columna(): return f'''<g transform="translate(1000 0)"><rect width="300" hei
     <text x="27" y="244" font-size="54" fill="{CREAM}" letter-spacing="-1">¿Seguro?</text><text x="28" y="284" font-size="25.5" fill="{CREAM}" style="font-weight:600">Escaneá y apuntá al dibujo.</text>
     <rect x="26" y="306" width="248" height="248" rx="10" fill="#fff"/><image href="{qr}" x="34" y="314" width="232" height="232" style="image-rendering:pixelated"/><path d="M0 0V600" stroke="{NAVY}" stroke-width="2"/></g>'''
 svg = lambda w, body, css: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 600" style="{css}">{body}</svg>'
+def gris(s):      # cada color a su gris; el dibujo sigue siendo vectorial
+    def uno(m): c = m[1] if len(m[1]) == 6 else ''.join(k * 2 for k in m[1]); y = round(.299 * int(c[:2], 16) + .587 * int(c[2:4], 16) + .114 * int(c[4:], 16)); return f'#{y:02x}{y:02x}{y:02x}'
+    return re.sub(r'#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?=["\'])', uno, s)
 if __name__ == '__main__':
     want = sys.argv[2:]; go = lambda k: not want or k in want; ILU = ilustracion(); FULL = ILU + columna() + HUECOS; ILU += HUECOS
     if go('marcador'):
@@ -82,7 +85,11 @@ if __name__ == '__main__':
     if go('pdf'):
         guia = '<text x="26" y="585" font-size="16" fill="#E6007E">Magenta: corte</text><text x="150" y="585" font-size="16" fill="#009FE3">Celeste: pliegue</text>'      # segunda hoja: el troquel solo
         chrome(page(svg(1300, FULL, 'width:1300mm;height:600mm') + svg(1300, TROQUEL + guia, 'width:1300mm;height:600mm;break-before:page'), '@page{size:1300mm 600mm;margin:0}'), f'{MUNDOS}/parasol-imprenta.pdf', 0, 0)
-        chrome(page(f'<div style="padding:28mm 8.5mm 0">{svg(1300, f'<svg width="1300" height="600">{FULL}</svg>' + CORTE.replace('stroke-width="1.5"', 'stroke-width="3"'), "width:280mm;height:129.23mm;overflow:visible")}<p style="font:400 11pt/1.5 \'Bricolage Grotesque\';margin-top:7mm;color:#222">Muestra a escala del parasol (el real mide 130 × 60 cm). Escaneá el código, activá la cámara y apuntá al dibujo.<br><b style="color:#E6007E">Cortá por la línea magenta:</b> el contorno, la muesca del espejo y las cuatro manijas.</p></div>', '@page{size:297mm 210mm;margin:0}'), f'{MUNDOS}/parasol-a4.pdf', 0, 0)
+        color = CORTE.replace('stroke-width="1.5"', 'stroke-width="3"')
+        # la de blanco y negro va en grises propios (no los que invente la impresora) y con el corte punteado, porque el magenta saldria gris sobre gris
+        punteado = CORTE.replace('stroke="#E6007E" stroke-width="1.5"', 'stroke="#fff" stroke-width="5"') + CORTE.replace('stroke="#E6007E" stroke-width="1.5"', 'stroke="#000" stroke-width="3" stroke-dasharray="11 7"')
+        for salida, arte, corte, tinta, linea in (('parasol-a4', FULL, color, '#E6007E', 'magenta'), ('parasol-a4-byn', gris(FULL), punteado, '#000', 'punteada')):
+            chrome(page(f'<div style="padding:28mm 8.5mm 0">{svg(1300, f'<svg width="1300" height="600">{arte}</svg>' + corte, "width:280mm;height:129.23mm;overflow:visible")}<p style="font:400 11pt/1.5 \'Bricolage Grotesque\';margin-top:7mm;color:#222">Muestra a escala del parasol (el real mide 130 × 60 cm). Escaneá el código, activá la cámara y apuntá al dibujo.<br><b style="color:{tinta}">Cortá por la línea {linea}:</b> el contorno, la muesca del espejo y las cuatro manijas.</p></div>', '@page{size:297mm 210mm;margin:0}'), f'{MUNDOS}/{salida}.pdf', 0, 0)
     if go('tela'): chrome(page(f'<svg width="1024" height="1024" viewBox="0 0 400 400"><rect width="400" height="400" fill="{NAVY}"/>{tela(random.Random(3), 400, 400, 170, True)}</svg>'), f'{WORK}/tela.png', 1024, 1024)
     if go('carteles'):      # tres renglones de 1024 x 256: pregunta, respuesta, y la vuelta del salvavidas
         T = lambda s, y, z, c: f'<text x="512" y="{y}" font-size="{z}" text-anchor="middle" fill="{c}" stroke="{NAVY}" stroke-width="26" stroke-linejoin="round" paint-order="stroke">{s}</text>'
