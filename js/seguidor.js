@@ -2,8 +2,8 @@
 import { Tracker, canvas } from './rastreo.js';
 
 export class Follower {
-  /** pics: [[targetIndex, imagen], ...] */
-  constructor(pics) { this.trackers = new Map(pics.map(([i, img]) => [i, new Tracker(img)])); this.active = -1; this.locked = false; }
+  /** pics: [[targetIndex, imagen, pliegues], ...] */
+  constructor(pics) { this.trackers = new Map(pics.map(([i, img, folds]) => [i, new Tracker(img, folds)])); this.active = -1; this.locked = false; }
   /** src: video, VideoFrame o ImageBitmap de vw x vh. s: escala de trabajo. hint: { i, H } de MindAR. Devuelve { i, H, locked }. */
   step(src, vw, vh, s, hint) {
     const w = Math.round(vw * s), h = Math.round(vh * s);
@@ -12,7 +12,7 @@ export class Follower {
     // con el marcador ya agarrado alcanza con leer su zona: es menos de la mitad del cuadro
     const z = this.locked && T.area() || [-w, -h, w, h], x0 = Math.max(0, Math.floor(z[0] + w / 2)), y0 = Math.max(0, Math.floor(z[1] + h / 2)); let W = Math.min(w, Math.ceil(z[2] + w / 2)) - x0, Z = Math.min(h, Math.ceil(z[3] + h / 2)) - y0; if (W < 32 || Z < 32) { this.locked = false; T.reset(); return { i, H: null, locked: false }; }
     this.cx.drawImage(src, x0 / s, y0 / s, W / s, Z / s, 0, 0, W, Z); const d = new Uint32Array(this.cx.getImageData(0, 0, W, Z).data.buffer), g = this.gray; for (let k = 0, n = W * Z; k < n; k++) { const p = d[k]; g[k] = ((p & 255) * 77 + (p >> 8 & 255) * 150 + (p >> 16 & 255) * 29) >> 8; }
-    T.frame(g, W, Z, w / 2 - x0, h / 2 - y0); const H = T.track(this.locked ? null : hint?.H); this.locked = !!H; return { i, H, locked: this.locked };
+    T.frame(g, W, Z, w / 2 - x0, h / 2 - y0, Math.max(w, h) * .8); const H = T.track(this.locked ? null : hint?.H); this.locked = !!H; return { i, ...(H ? T.board() : { H }), locked: this.locked };
   }
 }
 

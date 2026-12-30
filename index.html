@@ -146,13 +146,13 @@ function tick(renderer, scene, camera, items) {
   let on = null;
   for (const i of items) {
     i.group.visible = i.seen; if (!i.seen) continue; on = i; i.door.update(dt, i.loading); if (!i.world) continue;
-    i.world.root.visible = !i.door.closed; i.group.updateWorldMatrix(true, false); eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv.copy(i.group.matrixWorld).invert()); i.door.light.copy(i.world.light); i.world.update(ms / 1000, eye, i.door.k);
+    i.world.root.visible = !i.door.closed; i.group.updateWorldMatrix(true, false); eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv.copy(i.group.matrixWorld).invert()); i.door.light.copy(i.world.light); if (i.z) i.world.relief?.(i.z); i.world.update(ms / 1000, eye, i.door.k);
   }
   tell(on?.world && !on.door.closed ? on.world : null); if (on?.world) sound.focus(on.world.channel); sound.update(!!on?.world && !on.door.closed, on?.door.k ?? 0, eye); renderer.render(scene, camera);
 }
 // el carton puede ser mas ancho que la imagen de tracking, que ocupa su lado izquierdo
 const loadBoard = async w => { if (w.board && !w.boardMap) { const t = new THREE.Texture(await picture(w, w.board.imageUrl)); t.needsUpdate = true; t.userData = { width: w.board.width, height: 1 / w.targetAspect }; w.boardMap = t; } };
-const item = w => { const i = { w, world: null, door: new (w.cover === 'parasol' ? Shade : Door)(w.opening || [1, 1 / w.targetAspect], w.openingX || 0, w.boardMap), group: new THREE.Group(), seen: false, loading: false }; i.group.add(i.door.group); return i; };
+const item = w => { const i = { w, world: null, door: new (w.cover === 'parasol' ? Shade : Door)(w.opening || [1, 1 / w.targetAspect], w.openingX || 0, w.boardMap, w.board?.folds), group: new THREE.Group(), seen: false, loading: false }; i.group.add(i.door.group); return i; };
 const picture = (w, name) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('No se pudo bajar ' + name)); i.src = asset(w, name); });
 /** Prepara los materiales sin trabar la imagen; la puerta espera cerrada. */
 const shadows = r => { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; };
@@ -164,11 +164,12 @@ async function viewer() {
   show(null); for (const w of live) await loadBoard(w); $('clock').hidden = false; $('fps').hidden = !Q.has('fps'); applyTime(); const w = live.find(w => w.folder === Q.get('c') + '/') || live[0], it = item(w); document.title = w.title;
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); shadows(renderer); $('stage').append(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .05, 100); scene.background = new THREE.Color(0xcfcac0); scene.add(it.group);
-  const wide = w.board?.width || 1, map = w.boardMap || new THREE.Texture(await picture(w, w.imageUrl)); map.needsUpdate = true; it.group.position.x = (1 - wide) / 2; const paper = new THREE.Mesh(new THREE.PlaneGeometry(wide, 1 / w.targetAspect).translate((wide - 1) / 2, 0, 0), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { map: { value: map } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(map, u).rgb, 1.0); }' })); paper.renderOrder = -1; it.group.add(paper);
+  const wide = w.board?.width || 1, map = w.boardMap || new THREE.Texture(await picture(w, w.imageUrl)); map.needsUpdate = true; it.group.position.x = (1 - wide) / 2; const zig = w.board?.folds?.map((_, k) => .1625 * Math.sin((+Q.get('pliegue') || 0) * Math.PI / 180) * (k % 2 ? 1 : -1)), sheet = new THREE.PlaneGeometry(wide, 1 / w.targetAspect, 4).translate((wide - 1) / 2, 0, 0); it.z = zig; if (zig) for (let k = 0; k < 10; k++) sheet.attributes.position.setZ(k, zig[k % 5]);      // ?ver&pliegue=10 = carton en zigzag de 10 grados
+  const paper = new THREE.Mesh(sheet, new THREE.ShaderMaterial({ depthWrite: false, uniforms: { map: { value: map } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(map, u).rgb, 1.0); }' })); paper.renderOrder = -1; it.group.add(paper);
   let tx = parseFloat(Q.get('x') || 0), ty = parseFloat(Q.get('y') || 0), x = tx, y = ty; const dist = parseFloat(Q.get('d') || 0);
   addEventListener('pointermove', e => { if (e.target.closest?.('#foot') || Q.has('x')) return; tx = (e.clientX / innerWidth - .5) * 1.9; ty = -(e.clientY / innerHeight - .5) * 1.1; });
   const fit = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit(); it.seen = it.loading = true;
-  const open = () => { it.world.opening?.(); it.door.open({ map: map.clone(), H: new THREE.Matrix3().set(1 / wide, 0, .5 / wide, 0, w.targetAspect, .5, 0, 0, 1) }); }; window.__open = open; $('stage').onclick = () => { if (it.world) { it.door.reset(); open(); } };
+  const open = () => { it.world.opening?.(); it.door.open({ map: map.clone(), z: zig, eye: [0, 0, 1e6], H: new THREE.Matrix3().set(1 / wide, 0, .5 / wide, 0, w.targetAspect, .5, 0, 0, 1) }); }; window.__open = open; $('stage').onclick = () => { if (it.world) { it.door.reset(); open(); } };
   renderer.setAnimationLoop(() => { x += (tx - x) * .08; y += (ty - y) * .08; const r = dist || wide * Math.max(1.55, 1.75 / cam.aspect); cam.position.set(Math.sin(x) * r, Math.sin(y) * r, Math.cos(x) * Math.cos(y) * r); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); tick(renderer, scene, cam, [it]); });
   fill(it, await warm(renderer, await loadWorld(w), cam)); it.loading = false; open();
 }
@@ -185,7 +186,7 @@ async function startAR() {
     loadWorld(i.w, p => i.seen && pill(`Abriendo el auto… ${Math.min(100, Math.round(p * 100))}%`)).then(x => warm(cam.renderer, x, cam.camera)).then(x => { fill(i, x); if (i.seen) pill(''); }).catch(e => { console.error(e); if (i.seen) pill('No se pudo bajar el auto. Volvé a apuntar a la imagen.'); }).finally(() => { i.loading = false; });
   };
   const cam = new ARCamera({
-    MindARThree, container: $('stage'), bundle: new URL(`${cfg.bundleUrl}?v=${cfg.worlds.map(w => w.updatedAt).sort().pop()}`, base).href, targets: new Map(shots.map((s, k) => [s.n, pics[k]])),
+    MindARThree, container: $('stage'), bundle: new URL(`${cfg.bundleUrl}?v=${cfg.worlds.map(w => w.updatedAt).sort().pop()}`, base).href, targets: new Map(shots.map((s, k) => [s.n, pics[k]])), folds: new Map(shots.map(s => [s.n, s.it.w.board?.folds || null])),
     onFound: n => { const i = items.get(n); window.__found = (window.__found || 0) + 1; i.seen = true; if (performance.now() - (i.lostAt || 0) > 1500) i.door.reset(); if (i.world) pill(''); else load(i); },
     onLost: n => { const i = items.get(n); window.__lost = (window.__lost || 0) + 1; i.seen = false; i.lostAt = performance.now(); pill('Buscando la imagen…'); },
   });
@@ -196,7 +197,7 @@ async function startAR() {
   }
   cam.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); shadows(cam.renderer); const all = [...new Set(items.values())]; all.forEach(i => cam.scene.add(i.group)); show(null); $('pill').hidden = $('clock').hidden = false; $('fps').hidden = !Q.has('fps'); applyTime();
   cam.renderer.setAnimationLoop(() => {
-    cam.update(performance.now()); const i = items.get(cam.active);
+    cam.update(performance.now()); const i = items.get(cam.active); if (i) i.z = cam.z;
     if (i?.world && i.door.closed && cam.locked) { i.door.open(cam.snapshot()); i.world.opening?.(); }      // se abre recien cuando el mundo esta listo y la imagen bien agarrada
     tick(cam.renderer, cam.scene, cam.camera, all); window.__onframe?.();
   });

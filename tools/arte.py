@@ -46,6 +46,14 @@ def asiento(cx, top, w, seed, tilt):
       <path d="{back}" fill="{NAVY}" stroke="{NAVY}" stroke-width="16"/><path d="{head}" fill="{NAVY}" stroke="{NAVY}" stroke-width="16"/><g clip-path="url(#{clip})"><g transform="translate({L - 10} {top - 30})">{tela(r, w + 20, h + 40, 150)}</g>
       <path d="M{L - 10} {top + 60}H{L + 62}Q{L + 40} {top + 260} {L + 58} 660H{L - 20}zM{R + 10} {top + 60}H{R - 62}Q{R - 40} {top + 260} {R - 58} 660H{R + 20}z" fill="{CORAL}" stroke="{NAVY}" stroke-width="9"/></g></g>'''
 
+# ── troquel, en mm: cuatro panios de 325, muesca para el espejo, cuatro manijas y puntas redondeadas. Los mismos numeros estan en js/parasol.js (HOLES)
+PLIEGUES, MANIJAS = (325, 650, 975), (150, 460, 840, 1150)
+MUESCA = 'M572 -6V0Q590 0 590 22A60 60 0 0 0 710 22Q710 0 728 0V-6z'
+calado = lambda st: f'<g {st}><path d="{MUESCA}"/>' + ''.join(f'<rect x="{x - 50}" y="38" width="100" height="26" rx="13"/>' for x in MANIJAS) + '</g>'
+puntas = f'<path d="M0 0H50A50 50 0 0 0 0 50zM1300 0V50A50 50 0 0 0 1250 0zM1300 600H1250A50 50 0 0 0 1300 550zM0 600V550A50 50 0 0 0 50 600z" fill="{NAVY}"/>'
+HUECOS = calado(f'fill="{NAVY}"') + puntas
+TROQUEL = '<path d="M50 0H572Q590 0 590 22A60 60 0 0 0 710 22Q710 0 728 0H1250A50 50 0 0 1 1300 50V550A50 50 0 0 1 1250 600H50A50 50 0 0 1 0 550V50A50 50 0 0 1 50 0z" fill="none" stroke="#E6007E" stroke-width="1.5"/>' + ''.join(f'<rect x="{x - 50}" y="38" width="100" height="26" rx="13" fill="none" stroke="#E6007E" stroke-width="1.5"/>' for x in MANIJAS) + ''.join(f'<path d="M{x} {82 if x == 650 else 0}V600" stroke="#009FE3" stroke-width="1.5" stroke-dasharray="12 8"/>' for x in PLIEGUES)
+
 def ilustracion():
     r = random.Random(8); rays = ''; a = -8
     while a < 190:      # rayos de sol de anchos distintos, desde una esquina
@@ -53,27 +61,27 @@ def ilustracion():
     wheel = f'''<g transform="translate(772 468) rotate(-9)"><ellipse rx="132" ry="118" fill="none" stroke="{NAVY}" stroke-width="42"/><ellipse rx="132" ry="118" fill="none" stroke="{CREAM}" stroke-width="22"/><g stroke="{NAVY}" stroke-width="7">{''.join(f'<path d="M0-108V-129" transform="rotate({q}) scale(1.03 1)"/>' for q in (-64, -52, -40, 38, 50, 62, 74))}</g><path d="M-126 6Q-60-20-46-30H46Q60-20 126 6L120 34Q60 24 44 44L30 112H-30L-44 44Q-60 24-120 34z" fill="{SUN}" stroke="{NAVY}" stroke-width="10" stroke-linejoin="round"/><circle r="27" cy="8" fill="{NAVY}"/><circle r="15" cy="8" fill="none" stroke="{CREAM}" stroke-width="6"/></g>'''
     cup = f'<g transform="translate(486 508) rotate(3)" stroke="{NAVY}" stroke-width="7" stroke-linejoin="round"><path d="M-34-62H34L25 34H-25z" fill="{CREAM}"/><path d="M-31-28H31L28 8H-28z" fill="{CORAL}"/><path d="M-40-76H40V-60H-40z" fill="{AQUA}"/><path d="M-10-94q-14-14 0-26t0-26M14-94q-14-14 0-26" fill="none" stroke-linecap="round"/></g>'
     dash = f'''<path d="M-10 556Q250 510 480 530T1010 540V610H-10z" fill="{AQUA}" stroke="{NAVY}" stroke-width="12"/><path d="M40 566Q90 556 150 551L154 566Q96 571 44 581zM196 547Q240 542 296 540L298 555Q246 557 200 562z" fill="{NAVY}"/><g stroke="{CREAM}" stroke-width="4" stroke-dasharray="13 9" fill="none"><path d="M-10 592Q250 556 480 574T1010 584"/></g><path d="M560 556h86l-7 24h-74z" fill="{CREAM}" stroke="{NAVY}" stroke-width="7" stroke-linejoin="round"/><path d="M574 566h44M573 573h28" stroke="{NAVY}" stroke-width="3.5"/>'''
-    mirror = f'''<path d="M836-10L842 40" stroke="{NAVY}" stroke-width="22"/><path d="M728 34Q846 12 962 38 974 60 958 92 846 104 734 88 716 62 728 34z" fill="{NAVY}"/><path d="M746 48Q846 30 944 52 950 64 943 78 846 88 750 74 740 60 746 48z" fill="#2B5578"/><path d="M762 52Q846 38 926 55" fill="none" stroke="{CREAM}" stroke-width="6" stroke-linecap="round"/><path d="M812-10H868L862 58Q840 72 818 58z" fill="{NAVY}"/><circle cx="840" cy="50" r="10" fill="{SUN}"/>'''
     gota = f'<g stroke="{NAVY}" stroke-width="6" stroke-linejoin="round"><path d="M0 452Q34 446 46 466T50 520Q50 538 38 538T27 520 14 494 0 498z" fill="#4FC3F7"/><path d="M38 556q-17 24-1 33 17 3 15-13-2-9-14-20z" fill="#4FC3F7"/></g>'
     return f'''<rect width="1000" height="600" fill="{SUN}"/><g fill="#FFD766">{rays}</g>
       <path d="M46 40Q500 8 954 40 976 200 986 420H14Q24 200 46 40z" fill="{CREAM}" stroke="{NAVY}" stroke-width="14"/><path d="M22 352Q500 326 978 352L986 430H14z" fill="{CORAL}" stroke="{NAVY}" stroke-width="10"/>
-      {asiento(262, 356, 370, 3, -1.5)}{asiento(748, 344, 372, 5, 1.2)}{mirror}{pino(866, 176, .92, 11)}
+      {asiento(262, 356, 370, 3, -1.5)}{asiento(748, 344, 372, 5, 1.2)}{pino(838, 152, .92, 5)}
       <g fill="{NAVY}"><text x="76" y="183" font-size="151" letter-spacing="-3">Acá adentro</text><text x="74" y="307" font-size="151" letter-spacing="-3">está todo bien.</text></g>
       {wheel}{cup}{dash}{pato(362, 548, .92)}{gota}<rect x="4" y="4" width="992" height="592" fill="none" stroke="{NAVY}" stroke-width="8"/>'''
 
 qr = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(MUNDOS, 'qr.png'), 'rb').read()).decode()
-def columna(): return f'''<g transform="translate(1000 0)"><rect width="300" height="600" fill="{NAVY}"/>{logo(66, 74, .50)}<text x="112" y="92" font-size="78" fill="{CREAM}">{MARCA}</text><text x="28" y="152" font-size="27" fill="{SUN}" style="font-weight:600">{RUBRO}</text>
-    <text x="27" y="238" font-size="60" fill="{CREAM}" letter-spacing="-1">¿Seguro?</text><text x="28" y="280" font-size="25.5" fill="{CREAM}" style="font-weight:600">Escaneá y apuntá al dibujo.</text>
+def columna(): return f'''<g transform="translate(1000 0)"><rect width="300" height="600" fill="{NAVY}"/>{logo(62, 118, .44)}<text x="104" y="136" font-size="70" fill="{CREAM}">{MARCA}</text><text x="28" y="183" font-size="26" fill="{SUN}" style="font-weight:600">{RUBRO}</text>
+    <text x="27" y="244" font-size="54" fill="{CREAM}" letter-spacing="-1">¿Seguro?</text><text x="28" y="284" font-size="25.5" fill="{CREAM}" style="font-weight:600">Escaneá y apuntá al dibujo.</text>
     <rect x="26" y="306" width="248" height="248" rx="10" fill="#fff"/><image href="{qr}" x="34" y="314" width="232" height="232" style="image-rendering:pixelated"/><path d="M0 0V600" stroke="{NAVY}" stroke-width="2"/></g>'''
 svg = lambda w, body, css: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 600" style="{css}">{body}</svg>'
 if __name__ == '__main__':
-    want = sys.argv[2:]; go = lambda k: not want or k in want; ILU = ilustracion(); FULL = ILU + columna()
+    want = sys.argv[2:]; go = lambda k: not want or k in want; ILU = ilustracion(); FULL = ILU + columna() + HUECOS; ILU += HUECOS
     if go('marcador'):
         chrome(page(svg(1000, ILU, 'width:1000px;height:600px')), f'{WORK}/marcador.png', 1000, 600, 2); Image.open(f'{WORK}/marcador.png').convert('RGB').quantize(128, dither=0).save(f'{DST}/marcador.png', optimize=True); print('marcador', os.path.getsize(f'{DST}/marcador.png'))
         chrome(page(svg(1300, FULL, 'width:1300px;height:600px')), f'{WORK}/parasol.png', 1300, 600, 1); Image.open(f'{WORK}/parasol.png').convert('RGB').quantize(128, dither=0).save(f'{DST}/carton.png', optimize=True)      # el carton entero, para plegarlo
     if go('pdf'):
-        chrome(page(svg(1300, FULL, 'width:1300mm;height:600mm'), '@page{size:1300mm 600mm;margin:0}'), f'{MUNDOS}/parasol-imprenta.pdf', 0, 0)
-        chrome(page(f'<div style="padding:28mm 8.5mm 0">{svg(1300, FULL, "width:280mm;height:129.23mm")}<p style="font:400 11pt/1.5 \'Bricolage Grotesque\';margin-top:7mm;color:#222">Muestra a escala del parasol (el real mide 130 × 60 cm). Escaneá el código, activá la cámara y apuntá al dibujo.</p></div>', '@page{size:297mm 210mm;margin:0}'), f'{MUNDOS}/parasol-a4.pdf', 0, 0)
+        guia = '<text x="26" y="585" font-size="16" fill="#E6007E">Magenta: corte</text><text x="150" y="585" font-size="16" fill="#009FE3">Celeste: pliegue</text>'      # segunda hoja: el troquel solo
+        chrome(page(svg(1300, FULL, 'width:1300mm;height:600mm') + svg(1300, TROQUEL + guia, 'width:1300mm;height:600mm;break-before:page'), '@page{size:1300mm 600mm;margin:0}'), f'{MUNDOS}/parasol-imprenta.pdf', 0, 0)
+        chrome(page(f'<div style="padding:28mm 8.5mm 0">{svg(1300, FULL, "width:280mm;height:129.23mm;border-radius:10.8mm")}<p style="font:400 11pt/1.5 \'Bricolage Grotesque\';margin-top:7mm;color:#222">Muestra a escala del parasol (el real mide 130 × 60 cm). Escaneá el código, activá la cámara y apuntá al dibujo.</p></div>', '@page{size:297mm 210mm;margin:0}'), f'{MUNDOS}/parasol-a4.pdf', 0, 0)
     if go('tela'): chrome(page(f'<svg width="1024" height="1024" viewBox="0 0 400 400"><rect width="400" height="400" fill="{NAVY}"/>{tela(random.Random(3), 400, 400, 170, True)}</svg>'), f'{WORK}/tela.png', 1024, 1024)
     if go('carteles'):      # tres renglones de 1024 x 256: pregunta, respuesta, y la vuelta del salvavidas
         T = lambda s, y, z, c: f'<text x="512" y="{y}" font-size="{z}" text-anchor="middle" fill="{c}" stroke="{NAVY}" stroke-width="26" stroke-linejoin="round" paint-order="stroke">{s}</text>'

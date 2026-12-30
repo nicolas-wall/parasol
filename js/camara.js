@@ -7,9 +7,9 @@ const MAX = 640, HOLD = 260, wait = ms => new Promise(r => setTimeout(r, ms));
 
 export class ARCamera {
   /** targets: Map(targetIndex -> imagen del marcador). onFound(i) y onLost(i) avisan cuando aparece o se pierde. */
-  constructor({ MindARThree, container, bundle, targets, onFound, onLost }) {
+  constructor({ MindARThree, container, bundle, targets, onFound, onLost, folds = new Map() }) {
     Object.assign(this, { container, onFound, onLost, active: -1, lastOk: 0, stats: { track: 0, ms: 0, locked: 0, frames: 0 } });
-    this.targets = targets; this.shape = new Map([...targets].map(([i, m]) => { const h = m.height / m.width / 2; return [i, [[-.5, h], [.5, h], [.5, -h], [-.5, -h]]]; })); this.mind = new MindARThree({ container, imageTargetSrc: bundle, uiScanning: 'no', uiLoading: 'no', uiError: 'no' });
+    this.targets = targets; this.folds = folds; this.z = null; this.shape = new Map([...targets].map(([i, m]) => { const h = m.height / m.width / 2; return [i, [[-.5, h], [.5, h], [.5, -h], [-.5, -h]]]; })); this.mind = new MindARThree({ container, imageTargetSrc: bundle, uiScanning: 'no', uiLoading: 'no', uiError: 'no' });
     this.renderer = this.mind.renderer; this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(); this.stage = new THREE.Group(); this.stage.visible = false; this.scene.add(this.stage);
     this.corners = new Smooth(5, 2); this.eye = new Smooth(2.5, 14, 2);      // poco filtro a proposito: la medicion ya es estable, y suavizar de mas hace que el fondo se arrastre
   }
@@ -43,12 +43,12 @@ export class ARCamera {
   /** Prepara el hilo de seguimiento. Si algo falla, el seguimiento corre en la pagina. */
   async hire() {
     try {
-      if (typeof OffscreenCanvas === 'undefined' || new URLSearchParams(location.search).has('sinhilo')) throw new Error('sin OffscreenCanvas'); const w = new Worker(new URL('./seguidor.js', import.meta.url), { type: 'module' }), pics = await Promise.all([...this.targets].map(async ([i, img]) => [i, await createImageBitmap(img)]));
+      if (typeof OffscreenCanvas === 'undefined' || new URLSearchParams(location.search).has('sinhilo')) throw new Error('sin OffscreenCanvas'); const w = new Worker(new URL('./seguidor.js', import.meta.url), { type: 'module' }), pics = await Promise.all([...this.targets].map(async ([i, img]) => [i, await createImageBitmap(img), this.folds.get(i)]));
       await new Promise((ok, no) => { w.onmessage = e => e.data.ready ? ok() : no(new Error(e.data.error)); w.onerror = e => no(new Error(e.message || 'no cargo el hilo')); setTimeout(() => no(new Error('el hilo no respondio')), 8000); w.postMessage({ pics }, pics.map(p => p[1])); });
       w.onmessage = e => { if (this.worker !== w) return; if (e.data.error) return this.fire(e.data.error); this.result = e.data; }; w.onerror = e => this.fire(e.message); this.worker = w;
     } catch (e) { this.fire(e.message); }
   }
-  fire(why) { console.warn('Seguimiento en la pagina:', why); this.worker?.terminate(); this.worker = null; this.busy = null; this.result = null; this.follower = new Follower([...this.targets]); }
+  fire(why) { console.warn('Seguimiento en la pagina:', why); this.worker?.terminate(); this.worker = null; this.busy = null; this.result = null; this.follower = new Follower([...this.targets].map(([i, m]) => [i, m, this.folds.get(i)])); }
 
   /** Una vez por cuadro de pantalla. Devuelve true si el marcador esta a la vista. */
   update(now) {
@@ -65,11 +65,12 @@ export class ARCamera {
     const send = f => this.worker ? this.worker.postMessage({ frame: f, vw, vh, s, hint }, [f]) : f.close(), slow = () => createImageBitmap(v).then(send).catch(e => this.fire(e.message));
     if (typeof VideoFrame === 'undefined' || this.noVF) slow(); else { let f; try { f = new VideoFrame(v); if (f.displayWidth !== vw || f.displayHeight !== vh) throw 0; } catch { f?.close?.(); this.noVF = true; return void slow(); } send(f); }
   }
-  apply({ i, H, locked, ms }) {
+  apply({ i, H, z, locked, ms }) {
     const { t: now, hint } = this.busy; this.busy = null; [this.front, this.back] = [this.back, this.taken === this.front ? this.newTex() : this.front]; this.map.value = this.front; const dt = Math.min(.2, Math.max(.008, (now - (this.tf || now - 33)) / 1000)); this.tf = now;
     this.locked = locked; const st = this.stats; st.frames++; if (locked) st.locked++; if (H) st.ms += (ms - st.ms) * .05; const good = !!H; if (good) this.lastFine = now; if (!H && hint && now - (this.lastFine || 0) > 600 && (this.active < 0 || hint.i === this.active)) { i = hint.i; H = hint.H; }      // si el rastreo fino no puede (mucho desenfoque), alcanza con lo de MindAR
     if (H) {
       const C = this.shape.get(i); if (this.active !== i) { this.seen = this.seen?.i === i ? { i, n: this.seen.n + 1 } : { i, n: 1 }; if (this.seen.n < 3) return; if (this.active >= 0) this.onLost?.(this.active); this.active = i; this.seen = null; this.corners.reset(); this.eye.reset(); this.onFound?.(i); }
+      if (good && z) this.z = this.active === this.zi && this.z ? this.z.map((v, k) => v + .2 * (z[k] - v)) : z; this.zi = this.active;
       this.lastOk = now; if (good) this.focal.add(H); const c = this.corners.push(C.flatMap(q => at3(H, ...q)), dt); this.Hs = quad(C, [0, 2, 4, 6].map(k => [c[k], c[k + 1]])) || H; this.e = this.eye.push(eyeFrom(H, this.focal.value), dt);
     } else if (this.active >= 0 && now - this.lastOk > HOLD) { const l = this.active; this.active = -1; this.corners.reset(); this.eye.reset(); this.onLost?.(l); }
   }
@@ -82,6 +83,6 @@ export class ARCamera {
   /** Foto del papel en este momento, para las hojas de la puerta: textura + homografia a coordenadas de textura. */
   snapshot() {
     const map = this.taken = this.front;      // el cuadro que se esta mostrando pasa a ser de la puerta
-    const H = this.Hs, w = this.w, h = this.h; return { map, H: new THREE.Matrix3().set(H[0] / w + H[6] / 2, H[1] / w + H[7] / 2, H[2] / w + H[8] / 2, -H[3] / h + H[6] / 2, -H[4] / h + H[7] / 2, -H[5] / h + H[8] / 2, H[6], H[7], H[8]) };
+    const H = this.Hs, w = this.w, h = this.h; return { map, z: this.z, eye: this.e, H: new THREE.Matrix3().set(H[0] / w + H[6] / 2, H[1] / w + H[7] / 2, H[2] / w + H[8] / 2, -H[3] / h + H[6] / 2, -H[4] / h + H[7] / 2, -H[5] / h + H[8] / 2, H[6], H[7], H[8]) };
   }
 }
