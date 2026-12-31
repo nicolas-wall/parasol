@@ -8,3 +8,5 @@ Parasol de parabrisas con realidad aumentada, sin app: el cartón se pliega y el
 - Fuego: los mismos tres archivos, con `parasol-fuego` en el nombre.
 
 Usa MindAR y Three.js. Nació en el proyecto MiniWorlds, del que toma el seguimiento de imagen (`js/`).
+
+Cielos usados para iluminar el auto: `gum_trees` y `dikhololo_night`, de [Poly Haven](https://polyhaven.com) (CC0).

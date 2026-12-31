@@ -1,6 +1,7 @@
 // Mundo "Acá adentro está todo bien": el parasol se pliega y el auto se inunda. Unidades de imagen (ancho del target = 1): x derecha, y arriba, -z hacia adentro del auto. El 0 es el centro del carton entero (1.3 de ancho), corrido `shift` respecto de la imagen de tracking.
 // El agua no es un objeto: cada cosa calcula cuanto agua hay entre el vidrio y ella, y se tiñe segun eso. Aparte se dibuja la superficie.
 import * as THREE from 'three';
+import { LUZ, MOVE, around } from '../../js/luz.js';
 const OPEN = { w: 1.284, h: .584, r: .052 }, LOW = -.42, START = -.10, HIGH = .200;
 const T = { hop: .25, land: 1.75, full: 5.5, ask: 3.8, answer: 6.8, bye: 12, drain: 21, dry: 25, loop: 26.5 };      // segundos desde que se abre. Primero el salto, el remate antes de los 7, y despues queda el auto flotando para el que mira
 const CUE = { gota: [[.2, .189], [.589, .159]], carton: [.948, 2.659], golpe: [3.807, 1.259], pop: [5.266, .579], marca: [6.045, 1.759], desague: [8.004, 5.559] };
@@ -13,47 +14,46 @@ const WATER = `uniform float level, time, agit, day, calm; uniform vec3 eye, sca
   float wave(vec2 p) { return agit * (sin(p.x * 11.0 + time * 3.1) * 0.0045 + sin(p.x * 23.0 - time * 4.3 + p.y * 9.0) * 0.0022 + sin(p.y * 14.0 + time * 2.6 + p.x * 4.0) * 0.0035); }
   float wet(vec3 p, out float under) { vec3 g = eye + (p - eye) * (eye.z / max(eye.z - p.z, 1e-4)); float a = g.y - level - wave(g.xz), b = p.y - level - wave(p.xz), l = length(p - g); under = smoothstep(0.004, -0.012, b); if (a < 0.0 && b < 0.0) return l; if (a >= 0.0 && b >= 0.0) return 0.0; float k = a / (a - b); return l * (a < 0.0 ? k : 1.0 - k); }
   float net(vec2 p) { float s = 0.0; vec2 q = p * 17.0; for (int i = 0; i < 3; i++) { float t = time * (0.55 + 0.17 * float(i)); q += vec2(sin(q.y + t) + cos(q.x * 0.7 - t), cos(q.x - t * 1.1) + sin(q.y * 0.8 + t)) * 0.75; s += 1.0 / (0.35 + abs(sin(q.x) + cos(q.y)) * 2.6); } return pow(s / 5.2, 3.0); }
-  vec3 soak(vec3 c, vec3 p) { float u, d = wet(p, u); c *= mix(1.0, 0.80, u * 0.6); c += c * net(p.xz + p.y * vec2(0.35, 0.5)) * u * calm * mix(0.35, 1.15, day); return c * exp(-d * vec3(0.85, 0.26, 0.24)) + scatter * (1.0 - exp(-d * 0.70)); }`;
+  vec3 soak(vec3 c, vec3 p) { float u, d = wet(p, u); c *= mix(1.0, 0.80, u * 0.6); c += c * net(p.xz + p.y * vec2(0.35, 0.5)) * u * calm * mix(0.35, 1.15, day); return c * exp(-d * vec3(0.62, 0.22, 0.20)) + scatter * (1.0 - exp(-d * 0.55)); }`;
 
+const SEA = WATER + LUZ;
 const RELIEF = 'uniform float rz[5]; float relief(float x) { float k = clamp((x + 0.65) / 0.325, 0.0, 3.999); int i = int(k); return i == 0 ? mix(rz[0], rz[1], fract(k)) : i == 1 ? mix(rz[1], rz[2], fract(k)) : i == 2 ? mix(rz[2], rz[3], fract(k)) : mix(rz[3], rz[4], fract(k)); }';      // el carton real queda en zigzag: el borde del hueco lo copia
 export async function create({ gltf, texture, sound, shift = 0 }) {
   const root = new THREE.Group(), car = new THREE.Group(), geo = {}; car.matrixAutoUpdate = false; root.add(car); root.position.x = shift; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if (o.isMesh) { geo[o.name.replace(/[._]\d+$/, '')] = o.geometry; o.geometry.applyMatrix4(o.matrixWorld); } });
-  const U = { level: { value: LOW }, time: { value: 0 }, agit: { value: 1 }, day: { value: 1 }, calm: { value: 1 }, eye: { value: new THREE.Vector3(0, 0, 2) }, scatter: { value: new THREE.Color() }, light: { value: new THREE.Color(1, 1, 1) }, tint: { value: new THREE.Color(1, 1, 1) }, flow: { value: 0 }, leak: { value: 0 }, hop: { value: 0 }, rz: { value: [0, 0, 0, 0, 0] }, mapA: { value: null }, mapB: { value: null } };
-  const signs = await texture('carteles.webp'); signs.anisotropy = 4; signs.premultiplyAlpha = false;
+  const U = { level: { value: LOW }, time: { value: 0 }, agit: { value: 1 }, day: { value: 1 }, calm: { value: 1 }, eye: { value: new THREE.Vector3(0, 0, 2) }, scatter: { value: new THREE.Color() }, light: { value: new THREE.Color(1, 1, 1) }, tint: { value: new THREE.Color(1, 1, 1) }, flow: { value: 0 }, leak: { value: 0 }, hop: { value: 0 }, rz: { value: [0, 0, 0, 0, 0] }, mapA: { value: null }, mapB: { value: null }, roomA: { value: null }, roomB: { value: null }, calle: { value: null } }; U.tone = U.tint;
+  const [signs] = await Promise.all([texture('carteles.webp'), around(U, texture)]); signs.anisotropy = 4; signs.premultiplyAlpha = false;
   const put = (g, m, order) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; car.add(o); return o; };
   const glass = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, POS = 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
   // ───────── el auto, con la luz horneada
   put(geo.ve, new THREE.ShaderMaterial({ ...inside, side: THREE.DoubleSide, uniforms: U,
-    vertexShader: `${WATER} varying vec3 vP; varying vec2 vU; void main() { vP = position; vU = uv; vec3 p = position; float d = smoothstep(0.0, 0.10, level - p.y); p.x += sin(p.y * 38.0 + time * 2.3 + p.z * 7.0) * 0.0022 * d; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `${WATER} uniform sampler2D mapA, mapB; uniform vec3 tint; varying vec3 vP; varying vec2 vU; void main() { vec3 c = mix(texture2D(mapB, vU).rgb, texture2D(mapA, vU).rgb * tint, day); gl_FragColor = vec4(soak(c, vP), 1.0); }` }), 4);
+    vertexShader: `${WATER} attribute vec3 color; varying vec3 vP, vN; varying vec2 vU; varying float vG; void main() { vP = position; vU = uv; vN = normal; vG = color.r; vec3 p = position; float d = smoothstep(0.0, 0.10, level - p.y); p.x += sin(p.y * 38.0 + time * 2.3 + p.z * 7.0) * 0.0022 * d; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `${SEA} ${MOVE} uniform sampler2D mapA, mapB; varying vec3 vP, vN; varying vec2 vU; varying float vG; void main() { vec3 c = shift(mix(texture2D(mapB, vU).rgb, texture2D(mapA, vU).rgb * tone, day), vP, normalize(vN), vG); gl_FragColor = vec4(soak(c, vP), 1.0); }` }), 4);
 
   // ───────── ventanas: la calle, desenfocada
+  geo.ve.computeBoundingBox(); const bb = geo.ve.boundingBox.clone().expandByScalar(.04), hull = bb.getSize(new THREE.Vector3()), mid = bb.getCenter(new THREE.Vector3());      // fondo oscuro por detras de todo: si al modelo le falta un pedacito, no se ve el carton
+  put(new THREE.BoxGeometry(hull.x, hull.y, hull.z).translate(mid.x, mid.y, mid.z), new THREE.ShaderMaterial({ ...inside, side: THREE.BackSide, uniforms: U, vertexShader: POS, fragmentShader: `${WATER} varying vec3 vP; void main() { gl_FragColor = vec4(soak(vec3(0.05), vP), 1.0); }` }), 3);
   put(geo.vidrio, new THREE.ShaderMaterial({ ...inside, side: THREE.DoubleSide, uniforms: U, vertexShader: POS,
-    fragmentShader: `${WATER} uniform vec3 tint; varying vec3 vP; float h(float n) { return fract(sin(n * 91.7) * 4375.5); } float n1(float x) { float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.0), f * f * (3.0 - 2.0 * f)); }
-      void main() { vec3 d = normalize(vP - vec3(eye.xy * 0.4, 0.6)); float az = atan(d.x, -d.z), el = d.y; float tree = 0.06 + 0.13 * n1(az * 7.0) + 0.05 * n1(az * 19.0), roofs = 0.01 + 0.07 * smoothstep(0.45, 0.65, n1(az * 4.0 + 9.0));
-        vec3 sky = mix(vec3(0.93, 0.95, 0.93), vec3(0.50, 0.77, 0.95), smoothstep(0.0, 0.42, el)), c = mix(vec3(0.44, 0.60, 0.40) + 0.10 * n1(az * 31.0), sky, smoothstep(tree - 0.05, tree + 0.05, el)); c = mix(mix(vec3(0.86, 0.76, 0.66), vec3(0.72, 0.60, 0.54), n1(az * 13.0)), c, smoothstep(roofs - 0.03, roofs + 0.03, el)); c = mix(vec3(0.60, 0.60, 0.61), c, smoothstep(-0.05, 0.0, el)) * tint;
-        vec3 n = mix(vec3(0.085, 0.10, 0.19), vec3(0.025, 0.045, 0.12), smoothstep(-0.05, 0.4, el)); for (int i = 0; i < 16; i++) { float k = float(i); vec2 q = vec2(az - (h(k) * 2.4 - 1.2), (el - (h(k + 40.0) * 0.20 - 0.01)) * 1.1); float r = 0.022 + 0.030 * h(k + 80.0); n += mix(vec3(1.0, 0.62, 0.25), mix(vec3(1.0, 0.25, 0.18), vec3(0.55, 0.80, 1.0), step(0.75, h(k + 7.0))), step(0.55, h(k + 7.0))) * 0.42 * smoothstep(r, r * 0.78, length(q)); }
-        c = mix(n, c, day); c += 0.10 * smoothstep(0.05, 0.0, abs(fract((vP.x + vP.y * 0.8 + vP.z) * 2.2) - 0.5) - 0.06) * mix(0.3, 1.0, day); gl_FragColor = vec4(soak(c, vP), 1.0); }` }), 3);
+    fragmentShader: `${SEA} uniform sampler2D calle; varying vec3 vP; void main() { vec3 d = normalize(vP - vec3(eye.xy * 0.4, 0.6)), c = street(calle, d); if (vP.z < -1.4) c *= 1.0 - 0.35 * smoothstep(0.06, 0.02, abs(fract(vP.y * 42.0) - 0.5)); c = mix(c, film(room(reflect(d, vec3(vP.z < -1.4 ? 0.0 : -sign(vP.x), 0.0, vP.z < -1.4 ? 1.0 : 0.0)), 3.0) * 0.5), 0.12); gl_FragColor = vec4(soak(c, vP), 1.0); }` }), 3);
 
   // ───────── lo que flota y los peces
   const CUT = '\n#ifdef OUT\n if (vP.z < 0.0) discard;\n#else\n if (vP.z >= 0.0) discard;\n#endif\n';      // lo que paso el papel se dibuja sin mascara
-  const solid = (extra = '', out = null) => new THREE.ShaderMaterial({ ...(out ? {} : inside), defines: out ? { OUT: 1 } : {}, side: THREE.DoubleSide, uniforms: { ...U, local: { value: new THREE.Matrix4() }, wig: { value: 0 } },
+  const solid = (extra = '', out = null, gloss = .5) => new THREE.ShaderMaterial({ ...(out ? {} : inside), defines: out ? { OUT: 1 } : {}, side: THREE.DoubleSide, uniforms: { ...U, local: { value: new THREE.Matrix4() }, wig: { value: 0 }, gloss: { value: gloss } },
     vertexShader: `uniform mat4 local; uniform float wig; attribute vec3 color; varying vec3 vP, vN, vC; void main() { vec3 p = position; ${extra} vC = color; vP = (local * vec4(p, 1.0)).xyz; vN = mat3(local) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `${WATER} varying vec3 vP, vN, vC; void main() { ${extra ? CUT : ''} vec3 n = normalize(vN), V = normalize(eye - vP), L = normalize(vec3(-0.45, 0.75, 0.6)); float k = max(dot(n, L), 0.0), h = n.y * 0.5 + 0.5; vec3 c = pow(vC, vec3(0.4545)) * (0.52 + 0.22 * h + 0.40 * k) * light + pow(max(dot(n, normalize(L + V)), 0.0), 40.0) * 0.30 * light + 0.10 * pow(1.0 - max(dot(n, V), 0.0), 3.0) * light; gl_FragColor = vec4(vP.z < 0.0 ? soak(c, vP) : c, 1.0); }` });
+    fragmentShader: `${SEA} uniform float gloss; varying vec3 vP, vN, vC; void main() { ${extra ? CUT : ''} vec3 n = normalize(vN), V = normalize(eye - vP); if (dot(n, V) < 0.0) n = -n; vec3 c = film(lit(vC, n, V, gloss, 0.0, vec3(0.0)) * 0.62); gl_FragColor = vec4(vP.z < 0.0 ? soak(c, vP) : c, 1.0); }` });
   const thing = (name, m = solid()) => { const o = put(geo[name], m, 5); o.matrixAutoUpdate = false; m.uniforms.local.value = o.matrix; return o; };
   // rest: donde esta en seco; to: por donde anda cuando flota; sink: cuanto se hunde
   const floats = [
-    { o: thing('pato'), rest: [-.19, -.278, -.120], rot: [0, -.95, 0], to: [-.33, -.30], sink: .022, sway: [.10, .06], tip: .16, spin: .22, p: 0 },
-    { o: thing('vaso'), rest: [.03, -.274, -.135], rot: [0, 0, 0], to: [.27, -.42], sink: .030, sway: [.09, .08], tip: .25, lay: [.2, 0, 1.25], spin: -.18, p: 2 },
-    { o: thing('paraguas'), rest: [-.22, -.262, -.52], rot: [0, .35, 1.50], to: [-.16, -.56], sink: .008, sway: [.05, .04], tip: .07, spin: .05, p: 4 },
-    { o: thing('pelota'), rest: [.46, -.262, -.50], rot: [.4, 0, .3], to: [.50, -.34], sink: .010, sway: [.06, .09], tip: .5, spin: .5, p: 5 },
+    { o: thing('pato', solid('', null, .6)), rest: [-.19, -.278, -.120], rot: [0, -.95, 0], to: [-.33, -.30], sink: .022, sway: [.10, .06], tip: .16, spin: .22, p: 0 },
+    { o: thing('vaso', solid('', null, .45)), rest: [.03, -.274, -.135], rot: [0, 0, 0], to: [.27, -.42], sink: .030, sway: [.09, .08], tip: .25, lay: [.2, 0, 1.25], spin: -.18, p: 2 },
+    { o: thing('paraguas', solid('', null, .15)), rest: [-.22, -.262, -.52], rot: [0, .35, 1.50], to: [-.16, -.56], sink: .008, sway: [.05, .04], tip: .07, spin: .05, p: 4 },
+    { o: thing('pelota', solid('', null, 0)), rest: [.46, -.262, -.50], rot: [.4, 0, .3], to: [.50, -.34], sink: .010, sway: [.06, .09], tip: .5, spin: .5, p: 5 },
   ];
-  const pine = thing('pino'), hang = new THREE.Vector3(.085, .186, -.088);
+  const pine = thing('pino', solid('', null, .1)), hang = new THREE.Vector3(.085, .186, -.088);
   const wiggle = 'float tail = smoothstep(0.045, -0.08, p.x); p.z += sin(wig - p.x * 38.0) * 0.016 * tail * tail + sin(wig) * 0.002;';
   // el pez payaso salta hacia afuera del carton apenas se abre, cae al agua y sigue nadando; el azul entra por la izquierda. Dan vueltas hasta que se vacia
-  const fish = [{ name: 'payaso', s: 1.95, at: T.land, y: .055, p: 0, a0: 1 }, { name: 'cirujano', s: 2.0, at: 2, y: -.085, p: 2.2, a0: -1.45 }].map(f => ({ ...f, o: thing(f.name, solid(wiggle)) }));
-  const flyer = thing('payaso', solid(wiggle, true)); flyer.renderOrder = 41;
+  const fish = [{ name: 'payaso', s: 1.95, at: T.land, y: .055, p: 0, a0: 1 }, { name: 'cirujano', s: 2.0, at: 2, y: -.085, p: 2.2, a0: -1.45 }].map(f => ({ ...f, o: thing(f.name, solid(wiggle, null, .7)) }));
+  const flyer = thing('payaso', solid(wiggle, true, .7)); flyer.renderOrder = 41;
   const leap = (q, out, a = START) => out.set(lerp(-.40, .42, q), a - .10 + 4 * q * (1 - q) * .33 + q * .08, lerp(-.26, -.183, q) + .60 * Math.sin(Math.PI * clamp(q / .84)));      // vuelve a pasar el vidrio antes de tocar el agua
   const swim = (f, s, level, out) => { const a = (s - f.at) * .52 + f.a0; return out.set(.50 * Math.sin(a) - (f.a0 < 0 ? .62 * (1 - smooth(f.at, f.at + 2.6, s)) : 0) + 1.5 * smooth(T.drain - 1.6, T.drain + .9, s), Math.min(level - .10, f.y + Math.sin(s * .9 + f.p) * .030), -.245 + .115 * Math.cos(a)); };
   // una aleta cruza por atras mientras sube el agua: solo la ve quien mira entre los asientos
@@ -62,9 +62,9 @@ export async function create({ gltf, texture, sound, shift = 0 }) {
   // ───────── superficie
   put(new THREE.PlaneGeometry(1.74, 1.72, 72, 60).rotateX(-Math.PI / 2).translate(0, 0, -.86), new THREE.ShaderMaterial({ ...inside, ...glass, uniforms: U,
     vertexShader: `${WATER} varying vec3 vP; void main() { vec3 p = position; p.y = level + wave(p.xz); vP = p; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `${WATER} varying vec3 vP; float f(vec2 p) { return sin(p.x * 31.0 + time * 2.2 + sin(p.y * 17.0 - time)) + sin(p.y * 37.0 - time * 2.7 + sin(p.x * 23.0 + time * 1.3)) + 0.6 * sin((p.x + p.y) * 61.0 + time * 3.4); }
+    fragmentShader: `${SEA} varying vec3 vP; float f(vec2 p) { return sin(p.x * 31.0 + time * 2.2 + sin(p.y * 17.0 - time)) + sin(p.y * 37.0 - time * 2.7 + sin(p.x * 23.0 + time * 1.3)) + 0.6 * sin((p.x + p.y) * 61.0 + time * 3.4); }
       void main() { float w = 0.860 - (vP.y > -0.015 ? 0.115 * pow((vP.y + 0.015) / 0.29, 1.25) : 0.0); if (abs(vP.x) > w) discard; vec2 e = vec2(0.004, 0.0), q = vP.xz; float a = f(q); vec3 n = normalize(vec3((a - f(q + e.xy)) * 0.55, 1.0, (a - f(q + e.yx)) * 0.55)), V = normalize(eye - vP); bool below = V.y < 0.0; if (below) n.y = -n.y;
-        float F = 0.06 + 0.94 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), below ? 2.0 : 4.0); vec3 r = reflect(-V, n), c = below ? mix(scatter * 1.05, light * vec3(0.80, 0.97, 0.98), smoothstep(0.1, 0.9, a * 0.22 + 0.45)) : mix(scatter, light * mix(vec3(0.93, 0.90, 0.82), vec3(0.75, 0.92, 1.0), smoothstep(-0.4, 0.4, r.x)), 0.75);
+        float F = 0.06 + 0.94 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), below ? 2.0 : 4.0); vec3 r = reflect(-V, n), c = below ? mix(scatter * 1.05, light * vec3(0.80, 0.97, 0.98), smoothstep(0.1, 0.9, a * 0.22 + 0.45)) : mix(scatter, film(room(r, 1.5) * 0.9), 0.80);
         float s = pow(max(dot(r, normalize(vec3(-0.3, 0.7, -0.6))), 0.0), 60.0), foam = smoothstep(1.55, 2.4, a) * 0.35 * agit; gl_FragColor = vec4(c + light * (s + foam), clamp(F * 0.85 + foam + s, 0.12, 0.92)); }` }), 10);
   // corte del agua contra el vidrio, gotas y reflejo del parabrisas
   const pane = new THREE.PlaneGeometry(OPEN.w, OPEN.h).translate(0, 0, -.002);
@@ -110,7 +110,7 @@ export async function create({ gltf, texture, sound, shift = 0 }) {
   // ───────── salvavidas y carteles: vienen de adentro y salen del vidrio. Lo que paso el papel se dibuja sin mascara
   const cross = (g, m) => [0, 1].map(out => { const o = put(g, m(out ? { defines: { OUT: 1 } } : { ...inside, defines: {} }), out ? 36 : 28); o.matrixAutoUpdate = false; return o; }), LOCAL = 'uniform mat4 local; varying vec3 vP, vN; varying vec2 vU; void main() { vU = uv; vP = (local * vec4(position, 1.0)).xyz; vN = mat3(local) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   const mRing = { value: new THREE.Matrix4() }, buoy = cross(new THREE.TorusGeometry(.118, .041, 28, 90), o => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, local: mRing, map: { value: signs } }, vertexShader: LOCAL,
-    fragmentShader: `${WATER} uniform sampler2D map; varying vec3 vP, vN; varying vec2 vU; void main() { ${CUT} vec3 n = normalize(vN), V = normalize(eye - vP), L = normalize(vec3(-0.45, 0.75, 0.6)); vec2 q = vec2(fract(0.5 - vU.x), clamp(0.5 - (vU.y < 0.75 ? vU.y - 0.25 : vU.y - 1.25) * 1.9, 0.02, 0.98)); vec3 c = textureGrad(map, vec2(q.x, q.y / 3.0), dFdx(vU) * 0.7, dFdy(vU) * 0.7).rgb; c = c * (0.62 + 0.42 * max(dot(n, L), 0.0) + 0.10 * n.y) * mix(vec3(0.85), light, 0.6) + 0.45 * pow(max(dot(n, normalize(L + V)), 0.0), 50.0); gl_FragColor = vec4(vP.z < 0.0 ? soak(c, vP) : c, 1.0); }` }));
+    fragmentShader: `${SEA} uniform sampler2D map; varying vec3 vP, vN; varying vec2 vU; void main() { ${CUT} vec3 n = normalize(vN), V = normalize(eye - vP), L = normalize(vec3(-0.45, 0.75, 0.6)); vec2 q = vec2(fract(0.5 - vU.x), clamp(0.5 - (vU.y < 0.75 ? vU.y - 0.25 : vU.y - 1.25) * 1.9, 0.02, 0.98)); vec3 c = textureGrad(map, vec2(q.x, q.y / 3.0), dFdx(vU) * 0.7, dFdy(vU) * 0.7).rgb; c = film(lit(pow(c, vec3(2.2)), n, V, 0.55, 0.0, vec3(0.25) * light) * 0.75); gl_FragColor = vec4(vP.z < 0.0 ? soak(c, vP) : c, 1.0); }` }));
   const sign = (row, w) => { const m = { value: new THREE.Matrix4() }, a = { value: 0 }, g = new THREE.PlaneGeometry(w, w / 2.281), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, .215 + .570 * uv.getX(i), (2 - row + uv.getY(i)) / 3); return { m, a, o: cross(g, o => new THREE.ShaderMaterial({ ...o, ...glass, depthTest: false, uniforms: { local: m, map: { value: signs }, a }, vertexShader: LOCAL, fragmentShader: `uniform sampler2D map; uniform float a; varying vec3 vP; varying vec2 vU; void main() { ${CUT} vec4 c = texture2D(map, vU); gl_FragColor = vec4(c.rgb, c.a * a); if (c.a * a < 0.01) discard; }` })) }; };
   const ask = sign(0, .98), answer = sign(1, .78), place = (list, m) => { for (const o of list) { o.matrix.copy(m); o.matrixWorldNeedsUpdate = true; } };
 
