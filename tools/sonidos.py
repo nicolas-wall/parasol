@@ -1,8 +1,8 @@
-# Sonidos del auto, sintetizados (sin grabaciones de terceros). Uso: sonidos.py <dir_trabajo>. Escribe agua.mp3 (dos bucles de 8 s: chorro y bajo el agua) y sonidos.mp3 (sueltos).
+# Sonidos del auto, sintetizados (sin grabaciones de terceros). Uso: sonidos.py <dir_trabajo> [auto fuego]. Escribe agua.mp3 (dos bucles de 8 s: chorro y bajo el agua) y sonidos.mp3 (sueltos).
 import sys, os, json, wave, subprocess, numpy as np
 WORK = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mundos', 'auto'); SR = 44100; rng = np.random.default_rng(5); PI2 = 2 * np.pi
 def band(n, lo, hi, tilt=0): f = np.fft.rfftfreq(n, 1 / SR); s = np.fft.rfft(rng.standard_normal(n)); x = np.fft.irfft(s / (1 + (lo / np.maximum(f, 1)) ** 6) / (1 + (f / hi) ** 6) * np.maximum(f, 20) ** tilt, n); return x / x.std()
-def save(name, x, rate): w = wave.open(f'{WORK}/{name}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32000).astype('<i2').tobytes()); w.close(); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{WORK}/{name}.wav', '-b:a', rate, f'{OUT}/{name}.mp3'], check=True)
+def save(name, x, rate, OUT=OUT): w = wave.open(f'{WORK}/{name}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32000).astype('<i2').tobytes()); w.close(); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{WORK}/{name}.wav', '-b:a', rate, f'{OUT}/{name}.mp3'], check=True)
 def bubble(f0, d, up=1.6): u = np.arange(int(d * SR)) / SR; f = f0 * (1 + (up - 1) * (u / d) ** 1.5); return np.sin(PI2 * np.cumsum(f) / SR) * np.exp(-u * 4.2 / d) * np.clip(u / .002, 0, 1)
 def sprinkle(n, count, lo, hi, d0, d1, amp, wrap=True):
     x = np.zeros(n)
@@ -11,7 +11,8 @@ def sprinkle(n, count, lo, hi, d0, d1, amp, wrap=True):
 n = 8 * SR; t = np.arange(n) / SR; norm = lambda x, p: x / np.abs(x).max() * p
 jet = norm(.30 * band(n, 300, 5200, -.45) * (1 + .15 * band(n, 1, 6)) + .22 * band(n, 90, 500, -.3) + sprinkle(n, 900, 260, 1500, .03, .12, .9), .75)
 under = norm(.55 * band(n, 35, 160, -.3) * (1 + .25 * np.sin(PI2 * t * 2 / 8)) + sprinkle(n, 70, 130, 620, .08, .28, 1.5), .75)
-pad = lambda x: np.concatenate([x, x[:int(.4 * SR)]]); save('agua', np.concatenate([pad(jet), pad(under)]), '72k')
+pad = lambda x: np.concatenate([x, x[:int(.4 * SR)]])
+if 'auto' in sys.argv or len(sys.argv) < 3: save('agua', np.concatenate([pad(jet), pad(under)]), '72k')
 def env(m, a, r): u = np.arange(m) / SR; return np.clip(u / a, 0, 1) * np.clip((m / SR - u) / r, 0, 1)
 def carton():      # cuatro pliegues de carton que se cierran, con el roce
     m = int(2.6 * SR); u = np.arange(m) / SR; x = .10 * band(m, 500, 5000, -.4) * np.exp(-((u - 1.5) / .55) ** 2) * (1 + .5 * band(m, 8, 40))
@@ -28,4 +29,26 @@ def golpe(): m = int(1.2 * SR); u = np.arange(m) / SR; return .8 * band(m, 60, 2
 seq, cue, at = [np.zeros(int(.2 * SR))], {}, .2
 for k, x, p in (('gota1', bubble(900, .13, 1.7), .5), ('gota2', bubble(1250, .10, 1.5), .5), ('carton', carton(), .8), ('golpe', golpe(), .8), ('pop', pop(), .7), ('marca', timbre(), .6), ('desague', desague(), .8)):
     x = norm(np.concatenate([x, np.zeros(400)]), p); cue[k] = [round(at, 3), round(len(x) / SR + .05, 3)]; seq += [x, np.zeros(int(.25 * SR))]; at += (len(x) + int(.25 * SR)) / SR
-save('sonidos', np.concatenate(seq), '64k'); print(json.dumps(cue))
+if 'auto' in sys.argv or len(sys.argv) < 3: save('sonidos', np.concatenate(seq), '64k'); print(json.dumps(cue))
+
+# ── fuego: dos bucles de 8 s (llamas y manguera) y sonidos sueltos
+def chispas(n, count, amp):
+    x = np.zeros(n)
+    for _ in range(count): m = int(rng.uniform(.002, .018) * SR); i = int(rng.integers(0, n)); x[(i + np.arange(m)) % n] += rng.standard_normal(m) * np.exp(-np.arange(m) / m * 5) * amp * rng.uniform(.1, 1) ** 3
+    return x
+llamas = norm(.50 * band(n, 40, 260, -.3) * (1 + .35 * band(n, 1, 7)) + .16 * band(n, 300, 2400, -.4) * (1 + .4 * band(n, 2, 9)) + chispas(n, 260, 3.2), .8)
+manguera = norm(.35 * band(n, 700, 7000, -.35) * (1 + .15 * band(n, 2, 12)) + .20 * band(n, 200, 900, -.3), .6)
+def fogonazo(): m = int(1.4 * SR); u = np.arange(m) / SR; return band(m, 50, 900, -.4) * np.clip(u / .09, 0, 1) * np.exp(-u * 3.2) + .3 * band(m, 600, 4000, -.4) * np.clip(u / .05, 0, 1) * np.exp(-u * 6)
+def parrilla(): m = int(1.8 * SR); u = np.arange(m) / SR; return (.6 * band(m, 2500, 9000, -.2) * (1 + .5 * band(m, 10, 60)) + chispas(m, 120, 2)) * np.exp(-u * 1.8) * np.clip(u / .01, 0, 1)
+def cuac():      # pato: pulso nasal que cae
+    m = int(.30 * SR); u = np.arange(m) / SR; f = 330 - 330 * u + 60 * np.exp(-u * 40); h = np.cumsum(f) / SR; src = sum(np.sin(PI2 * h * k) * np.exp(-((f * k - 1150) / 420) ** 2) + .6 * np.sin(PI2 * h * k) * np.exp(-((f * k - 2500) / 500) ** 2) for k in range(1, 14)); return src * (1 + .5 * np.sin(PI2 * 55 * u)) * np.clip(u / .012, 0, 1) * np.clip((.30 - u) / .08, 0, 1)
+def brillo():
+    x = np.zeros(int(1.8 * SR))
+    for k, f in enumerate((1318, 1568, 2093, 2637, 3136)): i = int(k * .055 * SR); u = np.arange(len(x) - i) / SR; x[i:] += np.sin(PI2 * f * u) * np.exp(-u * 4) * np.clip(u / .003, 0, 1)
+    return x
+F = os.path.join(OUT, '..', 'fuego')
+if 'fuego' in sys.argv or len(sys.argv) < 3:
+    save('fuego', np.concatenate([pad(llamas), pad(manguera)]), '72k', F); seq, cue, at = [np.zeros(int(.2 * SR))], {}, .2
+    for k, x, p in (('fogonazo', fogonazo(), .85), ('parrilla', parrilla(), .6), ('cuac', cuac(), .7), ('brillo', brillo(), .5)):
+        x = norm(np.concatenate([x, np.zeros(400)]), p); cue[k] = [round(at, 3), round(len(x) / SR + .05, 3)]; seq += [x, np.zeros(int(.25 * SR))]; at += (len(x) + int(.25 * SR)) / SR
+    save('efectos', np.concatenate(seq), '64k', F); print(json.dumps(cue))

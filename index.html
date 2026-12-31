@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Acá adentro está todo bien | Boya</title>
+<title>¿Seguro? | Sancor Seguros (demostración)</title>
+<meta name="robots" content="noindex">
 <meta name="description" content="Apuntá la cámara al parasol y mirá qué pasa adentro del auto.">
 <link rel="icon" href="data:,">
 <style>
-  :root { --ink: #0C2238; --ink-2: #14304C; --signal: #FFC021; --ok: #4ADE80; --line: #2C4A68; --text: #FFF3DC; --muted: #A9B8C6; }
+  :root { --ink: #5C0031; --ink-2: #7D0043; --signal: #FFC021; --ok: #4ADE80; --line: #A03A70; --text: #FFF3DC; --muted: #EBC6D8; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--ink); color: var(--text); font-family: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; overscroll-behavior: none; overflow: hidden; }
   #stage { position: fixed; inset: 0; overflow: hidden; }
@@ -65,12 +66,13 @@
   <p>Abrí la página con https:// o desde localhost.</p>
 </section>
 <section class="screen" id="scr-start">
-  <span class="eyebrow">Boya · Seguros de auto</span>
+  <span class="eyebrow">Sancor Seguros · Auto</span>
   <h1 id="title">Cargando…</h1>
   <p id="intro">Activá la cámara y apuntá al parasol, de frente y a un par de pasos: que entre todo el cartón. Tiene sonido.</p>
   <p id="weight"></p>
   <button id="btn-start" disabled>Activar cámara</button>
-  <p><a href="?ver" style="color:inherit">Verlo sin cámara</a></p>
+  <p>Verlo sin cámara: <a href="?ver" style="color:inherit">agua</a> · <a href="?ver&amp;c=fuego" style="color:inherit">fuego</a></p>
+  <p style="font-size:11px">Propuesta de demostración. No es un sitio oficial de Sancor Seguros.</p>
 </section>
 <section class="screen" id="scr-error" hidden>
   <span class="eyebrow">Error</span>
@@ -106,10 +108,11 @@ $('weight').textContent = `Baja ${(Math.max(...live.map(w => w.sizeBytes)) / 1e6
 
 /* ---------- Carga diferida de un mundo ---------- */
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const texL = new THREE.TextureLoader(), pics = {};      // los dos mundos comparten el auto: la misma textura se sube una sola vez
 async function loadWorld(w, onProgress) {
-  const { create } = await import(asset(w, w.sceneUrl)), texL = new THREE.TextureLoader(), ch = sound.channel();
+  const { create } = await import(asset(w, w.sceneUrl)), ch = sound.channel();
   const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(asset(w, w.modelUrl), e => e.total && onProgress?.(e.loaded / e.total));
-  const world = await create({ gltf, shift: w.openingX || 0, model: u => new GLTFLoader().setDRACOLoader(draco).loadAsync(asset(w, u)), texture: u => texL.loadAsync(asset(w, u)), sound: { load: u => sound.load(asset(w, u)), loop: (...a) => ch.loop(...a), shot: (...a) => ch.shot(...a) } });
+  const world = await create({ gltf, shift: w.openingX || 0, model: u => new GLTFLoader().setDRACOLoader(draco).loadAsync(asset(w, u)), texture: u => pics[asset(w, u)] ??= texL.loadAsync(asset(w, u)), sound: { load: u => sound.load(asset(w, u)), loop: (...a) => ch.loop(...a), shot: (...a) => ch.shot(...a) } });
   await Promise.all([world.setSun(sunAltitude(now()), now()), Promise.race([world.heard, new Promise(r => setTimeout(r, 1500))])]); world.id = w.id; world.channel = ch; return world;      // el sonido no puede frenar la apertura
 }
 
@@ -181,7 +184,7 @@ async function startAR() {
     shots = live.flatMap(w => { const it = item(w); return [w, ...(w.otherTargets || [])].map(t => ({ n: t.targetIndex, url: t.imageUrl, it })); }), items = new Map(shots.map(s => [s.n, s.it]));
   const [{ MindARThree }, ...pics] = await Promise.all([import('mindar-image-three'), ...shots.map(s => picture(s.it.w, s.url))]);
   const load = i => {
-    // hay un solo auto: se baja apenas arranca la camara, asi esta listo cuando aparece el carton
+    // el auto es el mismo en todos los mundos: se baja apenas arranca la camara, asi esta listo cuando aparece el carton
     if (i.world) return; if (i.seen) pill('Abriendo el auto…'); if (i.loading) return; i.loading = true;
     loadWorld(i.w, p => i.seen && pill(`Abriendo el auto… ${Math.min(100, Math.round(p * 100))}%`)).then(x => warm(cam.renderer, x, cam.camera)).then(x => { fill(i, x); if (i.seen) pill(''); }).catch(e => { console.error(e); if (i.seen) pill('No se pudo bajar el auto. Volvé a apuntar a la imagen.'); }).finally(() => { i.loading = false; });
   };

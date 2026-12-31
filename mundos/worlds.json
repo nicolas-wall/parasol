@@ -10,16 +10,36 @@
       "targetAspect": 1.666667,
       "modelUrl": "auto.glb",
       "sceneUrl": "auto.js",
-      "sizeBytes": 1410000,
+      "sizeBytes": 2700000,
       "scaleMode": "relative",
       "minPrintCm": 20,
       "status": "live",
-      "updatedAt": "2026-12-30T06:00:00Z",
+      "updatedAt": "2026-12-31T04:00:00Z",
       "imageUrl": "marcador.png",
-      "opening": [
-        1.29,
-        0.59
-      ],
+      "opening": [1.29, 0.59],
+      "cover": "parasol",
+      "openingX": 0.15,
+      "board": {
+        "imageUrl": "carton.png",
+        "width": 1.3,
+        "folds": [-0.5, -0.175, 0.15, 0.475, 0.8]
+      }
+    },
+    {
+      "id": "fuego-01",
+      "targetIndex": 1,
+      "title": "Tranqui, es la calefacción",
+      "folder": "fuego/",
+      "targetAspect": 1.666667,
+      "modelUrl": "../auto/auto.glb",
+      "sceneUrl": "fuego.js",
+      "sizeBytes": 2700000,
+      "scaleMode": "relative",
+      "minPrintCm": 20,
+      "status": "live",
+      "updatedAt": "2026-12-31T04:00:00Z",
+      "imageUrl": "marcador.png",
+      "opening": [1.29, 0.59],
       "cover": "parasol",
       "openingX": 0.15,
       "board": {
