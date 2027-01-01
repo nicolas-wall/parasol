@@ -1,13 +1,13 @@
 # Arte del parasol "Acá adentro está todo bien": cartón de 1300 x 600 mm. Los primeros 1000 x 600 son la imagen que sigue la cámara (y donde se abre el auto); la columna de la derecha lleva marca y QR y queda siempre a la vista.
 # Tambien saca la tela de los asientos y los carteles que usa la escena. Uso: arte.py <dir_trabajo>. Necesita Chrome y conexion (tipografia de Google Fonts).
-# Dos cartones con el mismo troquel y el mismo QR: "auto" (agua) y "fuego". La marca (nombre, logo, color) se cambia aca abajo.
+# Tres cartones con el mismo troquel y el mismo QR: "auto" (agua), "fuego" y "lavado" (raspadita). La marca (nombre, logo, color) se cambia aca abajo.
 import sys, os, re, math, random, subprocess, pathlib, base64
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.abspath(sys.argv[1]); MUNDOS = os.path.abspath(os.path.join(HERE, '..', 'mundos')); DST = os.path.join(MUNDOS, 'auto'); os.makedirs(DST, exist_ok=True); os.makedirs(WORK, exist_ok=True)
 MARCA, MAGENTA, PLUM, FUEGO = 'Sancor Seguros', '#BE0064', '#3B0722', '#FF7A1A'
 NAVY, CORAL, SUN, CREAM, AQUA = '#0C2238', '#FF4F2E', '#FFC021', '#FFF3DC', '#19B5B0'
 CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=block" rel="stylesheet">'
+FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Gochi+Hand&display=block" rel="stylesheet">'
 CSS = "*{margin:0}svg{display:block}text{font-family:'Bricolage Grotesque';font-weight:800;font-stretch:75%}"
 
 def chrome(html, out, w, h, scale=1, alpha=False):
@@ -93,9 +93,30 @@ def ilustracion_fuego():
       <g fill="{CREAM}" stroke="{NAVY}" stroke-width="16" paint-order="stroke" stroke-linejoin="round"><text x="58" y="196" font-size="146" letter-spacing="-3">Tranqui, es la</text><text x="58" y="322" font-size="146" letter-spacing="-3">calefacción.</text></g>
       <rect x="4" y="4" width="992" height="592" fill="none" stroke="{NAVY}" stroke-width="8"/>'''.replace(NAVY, PLUM)
 
+def ilustracion_lavado():      # un parabrisas muy sucio, escrito con el dedo: por lo que se limpio se ve el interior de colores
+    r = random.Random(33); TIERRA, TIERRA2, TIERRA3, SUCIO = '#E3B778', '#CF9C58', '#F0CF9B', '#9A6428'
+    mano = lambda x, y, z, t, giro, largo: f'<text x="{x}" y="{y}" font-size="{z}" letter-spacing="{largo}" transform="rotate({giro} {x} {y})" style="font-family:\'Gochi Hand\';font-weight:400;font-stretch:normal" stroke-linejoin="round" stroke-linecap="round">{t}</text>'
+    dedo = mano(50, 276, 262, 'Lavame,', -3, 8) + mano(66, 418, 150, 'hay premio.', -2, 7)
+    corazon = '<path d="M930 380c-26-24-48-44-38-68 10-20 32-12 38 6 8-18 32-22 40-2 8 22-18 42-40 64z" fill="none"/>'
+    redondel = '<path d="M640 610C610 520 650 420 742 436S1010 440 1004 530V620z" stroke="none"/><path d="M-10 486Q60 452 128 500T262 520L250 620H-10z" stroke="none"/>'
+    manchas = ''
+    for k in range(150): x, y, q = r.uniform(0, 1000), r.uniform(0, 600), r.choice((4, 6, 9, 14, 22)); manchas += f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{q * r.uniform(.8, 1.5):.0f}" ry="{q:.0f}" fill="{r.choice((TIERRA2, TIERRA2, TIERRA3))}" transform="rotate({r.uniform(0, 180):.0f} {x:.0f} {y:.0f})"/>'
+    chorreo = ''.join(f'<path d="M{x} {y}q{a} {h / 2:.0f} 0 {h}" fill="none" stroke="{TIERRA3}" stroke-width="{w}" stroke-linecap="round"/>' for x, y, a, h, w in ((44, 300, 6, 120, 9), (590, 30, -8, 60, 8), (968, 250, 8, 140, 10), (700, 290, 6, 90, 7), (330, 455, -6, 90, 8)))
+    pata = lambda x, y, g, k=1: f'<g transform="translate({x} {y}) rotate({g}) scale({k})" stroke="none"><path d="M-17 10Q-16-8 0-8T17 10Q16 24 0 18-16 24-17 10z"/><ellipse cx="-20" cy="-12" rx="6.5" ry="9"/><ellipse cx="-7" cy="-23" rx="6.5" ry="9.5"/><ellipse cx="8" cy="-23" rx="6.5" ry="9.5"/><ellipse cx="21" cy="-12" rx="6.5" ry="9"/></g>'
+    patas = pata(300, 560, 62) + pata(372, 512, 74) + pata(438, 560, 66) + pata(514, 508, 78) + pata(580, 556, 60, 1.05)
+    limpio = f'<g fill="#000" stroke="#000" stroke-width="1">{dedo}</g><g fill="#000" stroke="#000" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">{corazon}</g><g fill="#000">{redondel}{patas}</g>'
+    borde = f'<g fill="{SUCIO}" stroke="{SUCIO}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">{dedo}<g fill="none" stroke-width="31">{corazon}</g></g><g fill="none" stroke="{SUCIO}" stroke-width="16">{redondel.replace('stroke="none"', '')}</g>'
+    caca = f'<g transform="translate(318 52) scale(.8)" stroke="{NAVY}" stroke-width="6" stroke-linejoin="round"><path d="M-44-4C-58-34-20-48-6-34 10-56 48-38 40-12 62 2 46 30 26 26V74Q20 90 13 74V30L-2 32V54Q-9 68-15 54V28C-42 34-56 14-44-4z" fill="#fff"/><path d="M-12-10q10-10 22 0 2 12-10 12T-12-10z" fill="{NAVY}" stroke="none"/></g>'
+    espuma = lambda l: ''.join(f'<circle cx="{x}" cy="{y}" r="{q}" fill="#fff" stroke="{NAVY}" stroke-width="5"/><path d="M{x - q * .5:.0f} {y - q * .15:.0f}a{q * .5:.0f} {q * .5:.0f} 0 0 1 {q * .4:.0f}-{q * .4:.0f}" fill="none" stroke="{AQUA}" stroke-width="5" stroke-linecap="round"/>' for x, y, q in l)
+    esponja = f'<g transform="translate(884 452) rotate(-18)" stroke="{NAVY}" stroke-width="7" stroke-linejoin="round"><path d="M-62-34Q0-44 62-34 70 0 62 36 0 44-62 36-70 0-62-34z" fill="{MAGENTA}"/><g fill="{NAVY}" stroke="none"><circle cx="-36" cy="-12" r="7"/><circle cx="-8" cy="12" r="9"/><circle cx="22" cy="-14" r="6"/><circle cx="42" cy="12" r="7"/><circle cx="-38" cy="20" r="5"/></g></g>'
+    return f'''<rect width="1000" height="600" fill="{NAVY}"/><g opacity=".9">{tela(random.Random(14), 1000, 600, 330)}</g><path d="M0 0H1000V440H0z" fill="{NAVY}" opacity=".62"/>
+      <mask id="mu"><rect width="1000" height="600" fill="#fff"/>{limpio}</mask><g mask="url(#mu)"><rect width="1000" height="600" fill="{TIERRA}"/>{manchas}{chorreo}{borde}</g>
+      {caca}{pato(752, 590, 1.35)}{espuma(((722, 470, 24), (764, 458, 30), (806, 476, 22)))}{esponja}{espuma(((828, 424, 18), (852, 394, 24), (940, 420, 20), (968, 486, 30), (922, 510, 22), (880, 530, 30), (954, 556, 24), (60, 528, 26), (104, 560, 34), (164, 556, 20), (28, 574, 22)))}
+      <rect x="4" y="4" width="992" height="592" fill="none" stroke="{NAVY}" stroke-width="8"/>'''
+
 qr = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(MUNDOS, 'qr.png'), 'rb').read()).decode()
-def columna(fondo, tinta, acento, marco=''): return f'''<g transform="translate(1000 0)"><rect width="300" height="600" fill="{fondo}"/>{marco}{logo(27, 96, 246, tinta, fondo)}
-    <text x="27" y="240" font-size="62" fill="{acento}" letter-spacing="-1">¿Seguro?</text><text x="28" y="283" font-size="25.5" fill="{tinta}" style="font-weight:600">Escaneá y apuntá al dibujo.</text>
+def columna(fondo, tinta, acento, marco='', grito='¿Seguro?', guia='Escaneá y apuntá al dibujo.'): return f'''<g transform="translate(1000 0)"><rect width="300" height="600" fill="{fondo}"/>{marco}{logo(27, 96, 246, tinta, fondo)}
+    <text x="27" y="240" font-size="62" fill="{acento}" letter-spacing="-1">{grito}</text><text x="28" y="283" font-size="25.5" fill="{tinta}" style="font-weight:600">{guia}</text>
     <rect x="26" y="306" width="248" height="248" rx="10" fill="#fff"/><image href="{qr}" x="34" y="314" width="232" height="232" style="image-rendering:pixelated"/></g>'''
 svg = lambda w, body, css: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 600" style="{css}">{body}</svg>'
 def gris(s):      # cada color a su gris; el dibujo sigue siendo vectorial
@@ -103,8 +124,9 @@ def gris(s):      # cada color a su gris; el dibujo sigue siendo vectorial
     return re.sub(r'#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?=["\'])', uno, s)
 if __name__ == '__main__':
     want = sys.argv[2:]; go = lambda k: not want or k in want; 
-    for carpeta, base, dibujo, (fondo, tinta, acento), oscuro in (('auto', 'parasol', ilustracion, (MAGENTA, '#fff', SUN), NAVY), ('fuego', 'parasol-fuego', ilustracion_fuego, ('#fff', MAGENTA, PLUM), PLUM)):
-        DST = os.path.join(MUNDOS, carpeta); os.makedirs(DST, exist_ok=True); H = huecos(oscuro, oscuro if fondo == '#fff' else fondo); ILU = dibujo(); FULL = ILU + columna(fondo, tinta, acento, f'<path d="M0 4H246A50 50 0 0 1 296 54V546A50 50 0 0 1 246 596H0" fill="none" stroke="{oscuro}" stroke-width="8"/>' if fondo == '#fff' else '') + H; ILU += H
+    for carpeta, base, dibujo, (fondo, tinta, acento), oscuro, textos in (('auto', 'parasol', ilustracion, (MAGENTA, '#fff', SUN), NAVY, ()), ('fuego', 'parasol-fuego', ilustracion_fuego, ('#fff', MAGENTA, PLUM), PLUM, ()), ('lavado', 'parasol-lavado', ilustracion_lavado, (MAGENTA, '#fff', SUN), NAVY, ('¿Raspás?', 'Escaneá y limpiá el vidrio.'))):
+        DST = os.path.join(MUNDOS, carpeta); os.makedirs(DST, exist_ok=True); H = huecos(oscuro, oscuro if fondo == '#fff' else fondo); ILU = dibujo(); FULL = ILU + columna(fondo, tinta, acento, f'<path d="M0 4H246A50 50 0 0 1 296 54V546A50 50 0 0 1 246 596H0" fill="none" stroke="{oscuro}" stroke-width="8"/>' if fondo == '#fff' else '', *textos) + H; ILU += H
+        if any(c in want for c in ('auto', 'fuego', 'lavado')) and carpeta not in want: continue      # arte.py <trabajo> lavado marcador = solo ese carton
         if go('marcador'):
             chrome(page(svg(1000, ILU, 'width:1000px;height:600px')), f'{WORK}/marcador-{carpeta}.png', 1000, 600, 2); Image.open(f'{WORK}/marcador-{carpeta}.png').convert('RGB').quantize(128, dither=0).save(f'{DST}/marcador.png', optimize=True); print('marcador', os.path.getsize(f'{DST}/marcador.png'))
             chrome(page(svg(1300, FULL, 'width:1300px;height:600px')), f'{WORK}/{base}.png', 1300, 600, 1); Image.open(f'{WORK}/{base}.png').convert('RGB').quantize(128, dither=0).save(f'{DST}/carton.png', optimize=True)      # el carton entero, para plegarlo
@@ -122,3 +144,4 @@ if __name__ == '__main__':
         disco = f'<rect y="512" width="256" height="256" fill="{MAGENTA}"/><g transform="translate(128 640) scale(1.02)">{simbolo("#fff", MAGENTA)}</g>'      # la marca en una chapa
         for carpeta, tercero, borde in (('auto', '', NAVY), ('fuego', disco, PLUM)):
             R = lambda *a: T(*a).replace(NAVY, borde); chrome(page(f'<svg width="1024" height="768" viewBox="0 0 1024 768">{R("¿Tu seguro", 112, 138, CREAM)}{R("cubre esto?", 230, 138, CREAM)}{R(MARCA + ",", 366, 98, "#fff")}{R("sí.", 484, 140, SUN)}{tercero}</svg>'), f'{WORK}/carteles-{carpeta}.png', 1024, 768, 1, True); Image.open(f'{WORK}/carteles-{carpeta}.png').save(f'{MUNDOS}/{carpeta}/carteles.webp', quality=88, exact=True)
+        chrome(page(f'<svg width="1024" height="256" viewBox="0 0 1024 256">{T("¡Te ganaste", 112, 138, "#fff")}{T("un lavado!", 230, 138, SUN)}</svg>'), f'{WORK}/carteles-lavado.png', 1024, 256, 1, True); Image.open(f'{WORK}/carteles-lavado.png').save(f'{MUNDOS}/lavado/carteles.webp', quality=88, exact=True)

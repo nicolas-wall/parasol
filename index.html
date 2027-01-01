@@ -22,7 +22,11 @@
   #pill { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: rgba(11,14,20,.78); padding: 9px 14px; font-size: 12px; white-space: nowrap; z-index: 5; transition: opacity .4s; }
   #pill.found { opacity: 0; }
   #fps { position: fixed; right: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); font-size: 10px; color: var(--muted); z-index: 5; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
-  #stage canvas { display: block; }
+  #stage canvas { display: block; } #stage { touch-action: none; user-select: none; -webkit-user-select: none; }
+  #hint { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); z-index: 5; display: grid; justify-items: center; gap: 10px; pointer-events: none; white-space: nowrap; font-size: 14px; font-weight: 600; } #hint span { background: var(--signal); color: var(--ink); padding: 10px 14px; } #hint svg { animation: rub 1.5s ease-in-out infinite; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); } @keyframes rub { 0%, 100% { transform: translateX(-46px) rotate(-10deg); } 50% { transform: translateX(46px) rotate(10deg); } } @media (prefers-reduced-motion: reduce) { #hint svg { animation: none; } }
+  #prize { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; overflow-y: auto; background: var(--ink); border-top: 3px solid var(--signal); padding: 20px 20px calc(18px + env(safe-area-inset-bottom, 0px)); animation: rise .35s ease-out; } @keyframes rise { from { transform: translateY(100%); } } #prize > * { max-width: 420px; margin: 0 auto; display: grid; gap: 12px; }
+  #prize h2 { font-size: 22px; line-height: 1.15; padding-right: 40px; } #prize p { font-size: 13px; line-height: 1.5; } #prize label { font-size: 13px; } #prize input[type=email] { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; padding: 13px 12px; background: #fff; color: #2A0016; border: 2px solid transparent; border-radius: 0; } #prize input[type=email]:focus-visible, #prize button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; } #prize .check { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; color: var(--muted); } #prize .check input { width: 22px; height: 22px; accent-color: var(--signal); }
+  #prize .error { color: #FFD0C2; } #prize .small { font-size: 11px; } #prize .web { position: absolute; left: -9999px; } #prize .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; padding: 0; background: none; color: var(--text); font-size: 24px; } #prize .letter { background: #fff; color: #3B0722; padding: 14px; display: grid; gap: 8px; } #prize .letter p { color: inherit; } #prize .letter b { display: block; background: #BE0064; color: #fff; font-size: 20px; letter-spacing: .1em; text-align: center; padding: 12px; }
   #foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: rgba(11,14,20,.78); }
   #log { padding: 12px 16px 2px; max-width: 640px; } #log b { font-size: 13px; color: var(--signal); font-weight: 600; } #log p { font-size: 12px; line-height: 1.45; color: var(--text); max-width: none; margin-top: 3px; }
   #way { position: relative; height: 2px; margin: 10px 16px 4px 0; background: var(--line); } #way i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--signal); } #way i::after { content: ''; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); } #way svg { position: absolute; right: -16px; top: -6px; }
@@ -45,6 +49,26 @@
 <div id="stage"></div>
 <div id="pill" hidden>Buscando la imagen…</div>
 <div id="fps" hidden></div>
+<div id="hint" role="status" hidden><svg width="54" height="54" viewBox="0 0 24 24" fill="#fff" stroke="#5C0031" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 13.5V4a1.7 1.7 0 0 1 3.4 0v6l6 1.2a2.4 2.4 0 0 1 1.9 2.7l-.7 4.6A4.2 4.2 0 0 1 15 22h-3a4.5 4.5 0 0 1-3.5-1.7l-4-5.3a1.6 1.6 0 0 1 2.4-2.1z"/></svg><span></span></div>
+<section id="prize" role="dialog" aria-labelledby="prize-title" hidden>
+  <form data-k="form" novalidate>
+    <h2 id="prize-title" data-k="title"></h2>
+    <p>Dejanos tu mail y te mandamos el código para canjearlo.</p>
+    <label>Tu mail<input data-k="mail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="nombre@correo.com" aria-describedby="prize-error"></label>
+    <input class="web" data-k="web" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="error" id="prize-error" data-k="error" role="alert" hidden></p>
+    <label class="check"><input data-k="news" type="checkbox">Quiero recibir novedades por mail (opcional).</label>
+    <button data-k="send">Enviarme el código</button>
+    <p class="small">Usamos tu mail para mandarte el código. Es una demostración: no la organiza Sancor Seguros y el código no se canjea.</p>
+    <button class="x" type="button" data-k="close" aria-label="Cerrar">×</button>
+  </form>
+  <div data-k="done" role="status" hidden>
+    <h2 data-k="head"></h2>
+    <p data-k="real">Te mandamos el código a <strong data-k="to" style="color:var(--text)"></strong>. Si no lo ves, fijate en correo no deseado.</p>
+    <div data-k="demo" style="display:grid;gap:12px"><p>Modo demostración: no guardamos tu mail ni mandamos nada. Este es el mail que llegaría:</p><div class="letter"><p>Ganaste un lavado. Mostrá este código para canjearlo:</p><b>LAVA-EJEMPLO</b></div></div>
+    <button data-k="close" type="button">Listo</button>
+  </div>
+</section>
 <div id="foot">
 <div id="log" hidden><b></b><p></p><div id="way"><i></i><svg width="14" height="14" viewBox="0 0 24 24" fill="#FFB020" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></div></div>
 <div id="clock" hidden>
@@ -71,7 +95,7 @@
   <p id="intro">Activá la cámara y apuntá al parasol, de frente y a un par de pasos: que entre todo el cartón. Tiene sonido.</p>
   <p id="weight"></p>
   <button id="btn-start" disabled>Activar cámara</button>
-  <p>Verlo sin cámara: <a href="?ver" style="color:inherit">agua</a> · <a href="?ver&amp;c=fuego" style="color:inherit">fuego</a></p>
+  <p>Verlo sin cámara: <a href="?ver" style="color:inherit">agua</a> · <a href="?ver&amp;c=fuego" style="color:inherit">fuego</a> · <a href="?ver&amp;c=lavado" style="color:inherit">raspadita</a></p>
   <p style="font-size:11px">Propuesta de demostración. No es un sitio oficial de Sancor Seguros.</p>
 </section>
 <section class="screen" id="scr-error" hidden>
@@ -90,6 +114,7 @@ import { ARCamera } from './js/camara.js';
 import { Door } from './js/puerta.js';
 import { Shade } from './js/parasol.js';
 import { Sound } from './js/sonido.js';
+import { Prize } from './js/premio.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const show = id => ['scr-inapp', 'scr-tls', 'scr-start', 'scr-error'].forEach(s => $(s).hidden = s !== id);
@@ -135,6 +160,15 @@ $('slider').oninput = () => { forced = +$('slider').value; applyTime(); };
 $('btn-now').onclick = () => { forced = null; $('slider').blur(); applyTime(); };
 setInterval(() => forced === null && applyTime(), 30000);
 
+/* ---------- Tocar el mundo ---------- */
+const prize = new Prize($('prize'), Q.get('src') || ''), view = { camera: null, item: null, say: '' }, near = new THREE.Vector3(), far = new THREE.Vector3(), back = new THREE.Matrix4();
+/** Lleva el dedo de la pantalla al plano del vidrio, para los mundos que se tocan. */
+function touch(e, start) {
+  const i = view.item; if (!i?.world?.wipe || i.door.k < .6 || !start && !e.buttons) return; const b = $('stage').getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 2 - 1, y = 1 - (e.clientY - b.top) / b.height * 2; back.copy(i.group.matrixWorld).invert();
+  [[near, -1], [far, .5]].forEach(([v, z]) => v.set(x, y, z).applyMatrix4(view.camera.projectionMatrixInverse).applyMatrix4(view.camera.matrixWorld).applyMatrix4(back)); const k = near.z / (near.z - far.z); i.world.wipe(near.x + (far.x - near.x) * k, near.y + (far.y - near.y) * k, start);
+}
+$('stage').addEventListener('pointerdown', e => touch(e, true)); $('stage').addEventListener('pointermove', e => touch(e, false));
+
 /* ---------- Cuadro ---------- */
 const eye = new THREE.Vector3(9, 9, 9), inv = new THREE.Matrix4(); let frames = 0, mark = 0, slow = 0, lite = false, before = 0;
 /** items: [{ world, door, seen, loading }] */
@@ -146,11 +180,12 @@ function tick(renderer, scene, camera, items) {
     if (mark && items.some(i => i.seen && i.world)) { slow = f < 22 ? slow + 1 : 0; if (slow > 3 && !lite) { lite = true; worlds.forEach(w => w.lite(true)); } }
     mark = ms; frames = 0;
   }
-  let on = null;
+  let on = null; view.camera = camera; view.item = null;
   for (const i of items) {
     i.group.visible = i.seen; if (!i.seen) continue; on = i; i.door.update(dt, i.loading); if (!i.world) continue;
     i.world.root.visible = !i.door.closed; i.group.updateWorldMatrix(true, false); eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv.copy(i.group.matrixWorld).invert()); i.door.light.copy(i.world.light); if (i.z) i.world.relief?.(i.z); i.world.update(ms / 1000, eye, i.door.k);
   }
+  if (on?.world && !on.door.closed) view.item = on; const say = view.item?.door.k > .9 && $('prize').hidden && on.world.hint?.() || ''; if (say !== view.say) { view.say = say; $('hint').hidden = !say; if (say) $('hint').lastElementChild.textContent = say; } if (view.item && on.world.won?.()) prize.open(on.w);
   tell(on?.world && !on.door.closed ? on.world : null); if (on?.world) sound.focus(on.world.channel); sound.update(!!on?.world && !on.door.closed, on?.door.k ?? 0, eye); renderer.render(scene, camera);
 }
 // el carton puede ser mas ancho que la imagen de tracking, que ocupa su lado izquierdo
@@ -170,9 +205,9 @@ async function viewer() {
   const wide = w.board?.width || 1, map = w.boardMap || new THREE.Texture(await picture(w, w.imageUrl)); map.needsUpdate = true; it.group.position.x = (1 - wide) / 2; const zig = w.board?.folds?.map((_, k) => .1625 * Math.sin((+Q.get('pliegue') || 0) * Math.PI / 180) * (k % 2 ? 1 : -1)), sheet = new THREE.PlaneGeometry(wide, 1 / w.targetAspect, 4).translate((wide - 1) / 2, 0, 0); it.z = zig; if (zig) for (let k = 0; k < 10; k++) sheet.attributes.position.setZ(k, zig[k % 5]);      // ?ver&pliegue=10 = carton en zigzag de 10 grados
   const paper = new THREE.Mesh(sheet, new THREE.ShaderMaterial({ depthWrite: false, uniforms: { map: { value: map } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(map, u).rgb, 1.0); }' })); paper.renderOrder = -1; it.group.add(paper);
   let tx = parseFloat(Q.get('x') || 0), ty = parseFloat(Q.get('y') || 0), x = tx, y = ty; const dist = parseFloat(Q.get('d') || 0);
-  addEventListener('pointermove', e => { if (e.target.closest?.('#foot') || Q.has('x')) return; tx = (e.clientX / innerWidth - .5) * 1.9; ty = -(e.clientY / innerHeight - .5) * 1.1; });
+  addEventListener('pointermove', e => { if (e.target.closest?.('#foot, #prize') || Q.has('x') || it.world?.wipe && e.buttons) return; tx = (e.clientX / innerWidth - .5) * 1.9; ty = -(e.clientY / innerHeight - .5) * 1.1; });
   const fit = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit(); it.seen = it.loading = true;
-  const open = () => { it.world.opening?.(); it.door.open({ map: map.clone(), z: zig, eye: [0, 0, 1e6], H: new THREE.Matrix3().set(1 / wide, 0, .5 / wide, 0, w.targetAspect, .5, 0, 0, 1) }); }; window.__open = open; $('stage').onclick = () => { if (it.world) { it.door.reset(); open(); } };
+  const open = () => { it.world.opening?.(); it.door.open({ map: map.clone(), z: zig, eye: [0, 0, 1e6], H: new THREE.Matrix3().set(1 / wide, 0, .5 / wide, 0, w.targetAspect, .5, 0, 0, 1) }); }; window.__open = open; $('stage').onclick = () => { if (it.world && !it.world.wipe) { it.door.reset(); open(); } };
   renderer.setAnimationLoop(() => { x += (tx - x) * .08; y += (ty - y) * .08; const r = dist || wide * Math.max(1.55, 1.75 / cam.aspect); cam.position.set(Math.sin(x) * r, Math.sin(y) * r, Math.cos(x) * Math.cos(y) * r); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); tick(renderer, scene, cam, [it]); });
   fill(it, await warm(renderer, await loadWorld(w), cam)); it.loading = false; open();
 }
