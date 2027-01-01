@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>¿Seguro? | Sancor Seguros (demostración)</title>
+<title>Parasol con realidad aumentada (demostración)</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Apuntá la cámara al parasol y mirá qué pasa adentro del auto.">
 <link rel="icon" href="data:,">
 <style>
-  :root { --ink: #5C0031; --ink-2: #7D0043; --signal: #FFC021; --ok: #4ADE80; --line: #A03A70; --text: #FFF3DC; --muted: #EBC6D8; }
+  :root { --ink: #5C0031; --ink-2: #7D0043; --signal: #FFC021; --ok: #4ADE80; --line: #A03A70; --text: #FFF3DC; --muted: #EBC6D8; --brand: #BE0064; }
+  :root.lavadero { --ink: #06264A; --ink-2: #0A3A6E; --line: #2C6AA8; --muted: #C3DAF0; --brand: #0B63C5; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--ink); color: var(--text); font-family: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; overscroll-behavior: none; overflow: hidden; }
   #stage { position: fixed; inset: 0; overflow: hidden; }
@@ -26,7 +27,7 @@
   #hint { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); z-index: 5; display: grid; justify-items: center; gap: 10px; pointer-events: none; white-space: nowrap; font-size: 14px; font-weight: 600; } #hint span { background: var(--signal); color: var(--ink); padding: 10px 14px; } #hint svg { animation: rub 1.5s ease-in-out infinite; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); } @keyframes rub { 0%, 100% { transform: translateX(-46px) rotate(-10deg); } 50% { transform: translateX(46px) rotate(10deg); } } @media (prefers-reduced-motion: reduce) { #hint svg { animation: none; } }
   #prize { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; overflow-y: auto; background: var(--ink); border-top: 3px solid var(--signal); padding: 20px 20px calc(18px + env(safe-area-inset-bottom, 0px)); animation: rise .35s ease-out; } @keyframes rise { from { transform: translateY(100%); } } #prize > * { max-width: 420px; margin: 0 auto; display: grid; gap: 12px; }
   #prize h2 { font-size: 22px; line-height: 1.15; padding-right: 40px; } #prize p { font-size: 13px; line-height: 1.5; } #prize label { font-size: 13px; } #prize input[type=email] { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; padding: 13px 12px; background: #fff; color: #2A0016; border: 2px solid transparent; border-radius: 0; } #prize input[type=email]:focus-visible, #prize button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; } #prize .check { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; color: var(--muted); } #prize .check input { width: 22px; height: 22px; accent-color: var(--signal); }
-  #prize .error { color: #FFD0C2; } #prize .small { font-size: 11px; } #prize .web { position: absolute; left: -9999px; } #prize .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; padding: 0; background: none; color: var(--text); font-size: 24px; } #prize .letter { background: #fff; color: #3B0722; padding: 14px; display: grid; gap: 8px; } #prize .letter p { color: inherit; } #prize .letter b { display: block; background: #BE0064; color: #fff; font-size: 20px; letter-spacing: .1em; text-align: center; padding: 12px; }
+  #prize .error { color: #FFD0C2; } #prize .small { font-size: 11px; } #prize .web { position: absolute; left: -9999px; } #prize .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; padding: 0; background: none; color: var(--text); font-size: 24px; } #prize .letter { background: #fff; color: #222; padding: 14px; display: grid; gap: 8px; } #prize .letter p { color: inherit; } #prize .letter b { display: block; background: var(--brand); color: #fff; font-size: 20px; letter-spacing: .1em; text-align: center; padding: 12px; }
   #foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: rgba(11,14,20,.78); }
   #log { padding: 12px 16px 2px; max-width: 640px; } #log b { font-size: 13px; color: var(--signal); font-weight: 600; } #log p { font-size: 12px; line-height: 1.45; color: var(--text); max-width: none; margin-top: 3px; }
   #way { position: relative; height: 2px; margin: 10px 16px 4px 0; background: var(--line); } #way i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--signal); } #way i::after { content: ''; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); } #way svg { position: absolute; right: -16px; top: -6px; }
@@ -59,7 +60,7 @@
     <p class="error" id="prize-error" data-k="error" role="alert" hidden></p>
     <label class="check"><input data-k="news" type="checkbox">Quiero recibir novedades por mail (opcional).</label>
     <button data-k="send">Enviarme el código</button>
-    <p class="small">Usamos tu mail para mandarte el código. Es una demostración: no la organiza Sancor Seguros y el código no se canjea.</p>
+    <p class="small">Usamos tu mail para mandarte el código. Es una demostración: el código no se canjea.</p>
     <button class="x" type="button" data-k="close" aria-label="Cerrar">×</button>
   </form>
   <div data-k="done" role="status" hidden>
@@ -90,13 +91,13 @@
   <p>Abrí la página con https:// o desde localhost.</p>
 </section>
 <section class="screen" id="scr-start">
-  <span class="eyebrow">Sancor Seguros · Auto</span>
+  <span class="eyebrow" id="brand"></span>
   <h1 id="title">Cargando…</h1>
   <p id="intro">Activá la cámara y apuntá al parasol, de frente y a un par de pasos: que entre todo el cartón. Tiene sonido.</p>
   <p id="weight"></p>
   <button id="btn-start" disabled>Activar cámara</button>
-  <p>Verlo sin cámara: <a href="?ver" style="color:inherit">agua</a> · <a href="?ver&amp;c=fuego" style="color:inherit">fuego</a> · <a href="?ver&amp;c=lavado" style="color:inherit">raspadita</a></p>
-  <p style="font-size:11px">Propuesta de demostración. No es un sitio oficial de Sancor Seguros.</p>
+  <p id="links">Verlo sin cámara: <a href="?ver" style="color:inherit">agua</a> · <a href="?ver&amp;c=fuego" style="color:inherit">fuego</a></p>
+  <p id="notice" style="font-size:11px"></p>
 </section>
 <section class="screen" id="scr-error" hidden>
   <span class="eyebrow">Error</span>
@@ -127,8 +128,11 @@ const VIEW = Q.has('ver');                       // ?ver = visor sin camara, par
 let cfg;
 try { const r = await fetch(new URL('worlds.json', base), { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); cfg = await r.json(); }
 catch (e) { fail('No se encontró el mundo', `No pude leer la lista de mundos (${e.message}).`); throw e; }
-const live = cfg.worlds.filter(w => w.status === 'live' || VIEW && w.status === 'draft'), asset = (w, u) => { const x = new URL(w.folder + u, base); x.searchParams.set('v', w.updatedAt); return x.href; };
-$('title').textContent = 'Acá adentro está todo bien. ¿Seguro?';
+// cada cliente ve solo lo suyo: ?c= con un mundo que tiene marca propia deja afuera a los demas. Sin eso es la portada de la aseguradora, que igual abre las hojas viejas de la raspadita
+const mine = cfg.worlds.find(w => w.brand && w.folder === Q.get('c') + '/'), brand = mine?.brand || cfg.brand;
+const live = cfg.worlds.filter(w => (w.status === 'live' || VIEW && w.status === 'draft') && (!mine || w === mine)), asset = (w, u) => { const x = new URL(w.folder + u, base); x.searchParams.set('v', w.updatedAt); return x.href; };
+if (mine) { document.documentElement.classList.add(brand.theme); $('links').lastElementChild.remove(); const a = $('links').lastElementChild; a.href = '?ver&c=' + Q.get('c'); a.textContent = 'abrir'; a.nextSibling?.remove(); }
+$('brand').textContent = brand.name; $('title').textContent = brand.headline; $('notice').textContent = brand.notice; document.title = `${brand.name} (demostración)`;
 $('weight').textContent = `Baja ${(Math.max(...live.map(w => w.sizeBytes)) / 1e6).toFixed(1).replace('.', ',')} MB.`;
 
 /* ---------- Carga diferida de un mundo ---------- */
@@ -199,7 +203,7 @@ function fill(i, world) { i.world = world; worlds.push(world); i.group.add(world
 
 /* ---------- Visor sin camara ---------- */
 async function viewer() {
-  show(null); for (const w of live) await loadBoard(w); $('clock').hidden = false; $('fps').hidden = !Q.has('fps'); applyTime(); const w = live.find(w => w.folder === Q.get('c') + '/') || live[0], it = item(w); document.title = w.title;
+  show(null); for (const w of live) await loadBoard(w); $('clock').hidden = false; $('fps').hidden = !Q.has('fps'); applyTime(); const w = live.find(w => w.folder === Q.get('c') + '/') || live[0], it = item(w);
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); shadows(renderer); $('stage').append(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .05, 100); scene.background = new THREE.Color(0xcfcac0); scene.add(it.group);
   const wide = w.board?.width || 1, map = w.boardMap || new THREE.Texture(await picture(w, w.imageUrl)); map.needsUpdate = true; it.group.position.x = (1 - wide) / 2; const zig = w.board?.folds?.map((_, k) => .1625 * Math.sin((+Q.get('pliegue') || 0) * Math.PI / 180) * (k % 2 ? 1 : -1)), sheet = new THREE.PlaneGeometry(wide, 1 / w.targetAspect, 4).translate((wide - 1) / 2, 0, 0); it.z = zig; if (zig) for (let k = 0; k < 10; k++) sheet.attributes.position.setZ(k, zig[k % 5]);      // ?ver&pliegue=10 = carton en zigzag de 10 grados

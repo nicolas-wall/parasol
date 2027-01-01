@@ -1,6 +1,11 @@
 {
   "schemaVersion": 4,
   "bundleUrl": "parasol.mind",
+  "brand": {
+    "name": "Sancor Seguros · Auto",
+    "headline": "Acá adentro está todo bien. ¿Seguro?",
+    "notice": "Propuesta de demostración. No es un sitio oficial de Sancor Seguros."
+  },
   "worlds": [
     {
       "id": "auto-01",
@@ -14,7 +19,7 @@
       "scaleMode": "relative",
       "minPrintCm": 20,
       "status": "live",
-      "updatedAt": "2026-12-31T23:59:00Z",
+      "updatedAt": "2027-01-01T12:00:00Z",
       "imageUrl": "marcador.png",
       "opening": [1.29, 0.59],
       "cover": "parasol",
@@ -37,7 +42,7 @@
       "scaleMode": "relative",
       "minPrintCm": 20,
       "status": "live",
-      "updatedAt": "2026-12-31T23:59:00Z",
+      "updatedAt": "2027-01-01T12:00:00Z",
       "imageUrl": "marcador.png",
       "opening": [1.29, 0.59],
       "cover": "parasol",
@@ -60,7 +65,7 @@
       "scaleMode": "relative",
       "minPrintCm": 20,
       "status": "live",
-      "updatedAt": "2026-12-31T23:59:00Z",
+      "updatedAt": "2027-01-01T12:00:00Z",
       "imageUrl": "marcador.png",
       "opening": [1.29, 0.59],
       "cover": "parasol",
@@ -73,6 +78,12 @@
       "prize": {
         "title": "Ganaste un lavado",
         "url": ""
+      },
+      "brand": {
+        "name": "Tu lavadero",
+        "theme": "lavadero",
+        "headline": "Limpiá el vidrio. Hay premio.",
+        "notice": "Demostración. El nombre y el premio son de muestra."
       }
     }
   ]

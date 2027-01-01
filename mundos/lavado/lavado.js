@@ -41,7 +41,7 @@ export async function create({ gltf, texture, sound, shift = 0 }) {
   const ball = (x, y, z, r, c = [.92, .95, .97]) => [new THREE.SphereGeometry(r, 18, 12).translate(x, y, z), c];
   const pillow = new THREE.Shape().moveTo(-.040, -.022).quadraticCurveTo(0, -.028, .040, -.022).quadraticCurveTo(.045, 0, .040, .022).quadraticCurveTo(0, .028, -.040, .022).quadraticCurveTo(-.045, 0, -.040, -.022);
   const duck = thing(geo.pato, .6), pine = thing(geo.pino, .1), hang = new THREE.Vector3(.085, .186, -.088);
-  const sponge = thing(merge([[new THREE.ExtrudeGeometry(pillow, { depth: .030, bevelSize: .006, bevelThickness: .006, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, -.015), [.52, .0, .13]], ball(-.03, .032, .01, .015), ball(-.008, .036, 0, .018), ball(.018, .032, .012, .013), ball(.036, .030, -.004, .010)]), .1);
+  const sponge = thing(merge([[new THREE.ExtrudeGeometry(pillow, { depth: .030, bevelSize: .006, bevelThickness: .006, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, -.015), [.01, .15, .60]], ball(-.03, .032, .01, .015), ball(-.008, .036, 0, .018), ball(.018, .032, .012, .013), ball(.036, .030, -.004, .010)]), .1);
   duck.geometry.computeBoundingBox(); const top = duck.geometry.boundingBox, hat = thing(merge([ball(0, .010, 0, .026), ball(-.022, .002, .006, .018), ball(.021, .003, .008, .017), ball(.004, .028, -.004, .018), ball(-.012, .020, .014, .014), ball(.012, .016, .018, .012), ball(.0, .004, .024, .013)]), .5);
   // espuma sobre el tablero
   thing(merge(Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, r = .018 * Math.sqrt(i); return ball(-.20 + Math.cos(a) * r * 1.5, -.276, -.115 + Math.sin(a) * r * .5, .010 + (i * 37 % 11) * .0012); })), .5);
@@ -124,5 +124,5 @@ export async function create({ gltf, texture, sound, shift = 0 }) {
     hint: () => wonAt !== null || rubbed && now - lastRub < 3 ? '' : rubbed ? 'Seguí limpiando, falta poco' : 'Limpiá el vidrio con el dedo',
     /** true una sola vez, cuando hay que ofrecer el premio. */
     won: () => !told && wonAt !== null && now - wonAt > T.form && (told = true), cleaned: () => done / (GX * GY),
-    log: () => ({ title: 'Sancor Seguros', text: 'El pato ya se bañó. Falta el auto. (Propuesta de demostración, no oficial.)' }), opening() { if (bits) sound.shot(bits, ...CUE.carton, { gain: .9, rate: 1.7, fx: true }); }, lite(on) { party.geometry.instanceCount = on ? 20 : 60; } };
+    log: () => ({ title: 'Tu lavadero', text: 'El pato ya se bañó. Falta el auto. (Demostración.)' }), opening() { if (bits) sound.shot(bits, ...CUE.carton, { gain: .9, rate: 1.7, fx: true }); }, lite(on) { party.geometry.instanceCount = on ? 20 : 60; } };
 }

@@ -6,8 +6,10 @@
 // 3. Copiar la dirección que termina en /exec y ponerla en `prize.url` de mundos/worlds.json.
 //
 // Para canjear: buscar el codigo en la planilla y escribir la fecha en la columna "Canjeado".
-// Gmail gratis manda hasta 100 mails por dia. Para una campaña real conviene un servicio de envio con el dominio de la marca.
+// Gmail gratis manda hasta 100 mails por dia. Para una campaña real conviene un servicio de envio con el dominio del lavadero.
 const TOPE_DIARIO = 90, REENVIOS = 3, TITULOS = ['Fecha', 'Mail', 'Código', 'Acepta novedades', 'Mundo', 'Origen', 'Envíos', 'Canjeado'];
+const NEGOCIO = 'Tu lavadero', COLOR = '#0B63C5';      // nombre y color que lleva el mail. Cuando haya un premio real, sacar AVISO
+const AVISO = 'Esto es una demostración: el código no se canjea.';
 const MAIL = /^[a-z0-9][a-z0-9._%+-]*@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 
 function doPost(e) {
@@ -26,7 +28,7 @@ function doPost(e) {
 }
 function nuevo() { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', h = Utilities.getUuid().replace(/-/g, ''); let c = ''; for (let k = 0; k < 6; k++) c += L[parseInt(h.substr(k * 2, 2), 16) % L.length]; return 'LAVA-' + c; }      // sin 0, O, 1, I ni L, que se confunden
 function enviar(mail, codigo) {
-  MailApp.sendEmail({ to: mail, name: 'Parasol (demostración)', subject: 'Tu código para el lavado: ' + codigo,
-    body: 'Limpiaste el vidrio y ganaste un lavado.\n\nTu código: ' + codigo + '\n\nEsto es una demostración: el código no se canjea y no la organiza Sancor Seguros.\nPara borrar tus datos, respondé este mail.',
-    htmlBody: '<div style="font-family:Arial,sans-serif;max-width:440px;margin:auto;color:#3B0722"><h1 style="font-size:24px">Ganaste un lavado</h1><p style="font-size:16px;line-height:1.5">Limpiaste el vidrio. Mostrá este código para canjearlo:</p><p style="background:#BE0064;color:#fff;font-size:30px;font-weight:bold;letter-spacing:3px;text-align:center;padding:22px;border-radius:8px">' + codigo + '</p><p style="font-size:12px;line-height:1.5;color:#777">Esto es una demostración: el código no se canjea y no la organiza Sancor Seguros. Para borrar tus datos, respondé este mail.</p></div>' });
+  MailApp.sendEmail({ to: mail, name: NEGOCIO + ' (demostración)', subject: 'Tu código para el lavado: ' + codigo,
+    body: 'Limpiaste el vidrio y ganaste un lavado.\n\nTu código: ' + codigo + '\n\n' + AVISO + '\nPara borrar tus datos, respondé este mail.',
+    htmlBody: '<div style="font-family:Arial,sans-serif;max-width:440px;margin:auto;color:#0C2238"><p style="font-size:14px;font-weight:bold;color:' + COLOR + '">' + NEGOCIO + '</p><h1 style="font-size:24px">Ganaste un lavado</h1><p style="font-size:16px;line-height:1.5">Limpiaste el vidrio. Mostrá este código para canjearlo:</p><p style="background:' + COLOR + ';color:#fff;font-size:30px;font-weight:bold;letter-spacing:3px;text-align:center;padding:22px;border-radius:8px">' + codigo + '</p><p style="font-size:12px;line-height:1.5;color:#777">' + AVISO + ' Para borrar tus datos, respondé este mail.</p></div>' });
 }
